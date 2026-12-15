@@ -5,57 +5,26 @@
 **************************************************/
 'use strict';
 
-//简化函数
-const $id = id => document.getElementById(id);
-const DEFAULT_CONFIG = {
-	config: {
-		autoChange: true,   //自动切换壁纸
-		autoDownload: false,   //自动下载壁纸
-		bingMaxHistory: 8,   //最大历史天数，可设置[2, 8]
-		downloadDir: 'bingImg',   //相对于浏览器下载文件夹的目录
-		newTabOpen: true,   //是否新标签页打开导航链接
-		title: '我的主页',   //网页标题
-		useBigImage: 2,   //bing图片的尺寸，0为默认的1366x768，1为1920x1080，2为UHD
-		userImage: false,   //使用自定义壁纸
-		userImageSrc: ''   //自定义壁纸的URL
-	},
-	sites: [],
-	css: {
-		index: ''
-	}
-};
-
 let myNewTabWE = {
 	bingIndex: 0,   //Bing图片历史天数
+	isCheckingUpdate: false,
 	config: {},
 	sites: [],
 	css: {
 		index: ''
 	},
 	
-	//显示桌面通知
-	notify: (message, title) => {
-		browser.notifications.create({
-			type: 'basic',
-			message: message + '',
-			title: title,
-			iconUrl: browser.runtime.getURL('image/home.svg')
-		});
-	},
-	
 	//获取参数
-	getStorage: () => {
-		return new Promise((resolve, reject) => {
-			browser.storage.local.get(DEFAULT_CONFIG).then(storage => {
-				myNewTabWE.config = storage.config;
-				myNewTabWE.sites = storage.sites;
-				myNewTabWE.css = storage.css;
-				resolve();
-			}, e => {
-				myNewTabWE.notify(e, '获取myNewTabWE配置失败');
-				reject();
-			});
-		});
+	getStorage: async () => {
+		try {
+			const storage = await getStoredData();
+			myNewTabWE.config = storage.config;
+			myNewTabWE.sites = storage.sites;
+			myNewTabWE.css = storage.css;
+		} catch (e) {
+			notify(e, '获取myNewTabWE配置失败');
+			throw e;
+		}
 	},
 	
 	//初始化css
@@ -85,8 +54,8 @@ let myNewTabWE = {
 	//初始化导航网址
 	initSite: () => {
 		let table = $id('navtable');
-		for(let list of myNewTabWE.sites) {
-			if (list.name.toLowerCase() == 'yooo') {   //神秘的代码
+		for (let list of myNewTabWE.sites) {
+			if (list.name?.toLowerCase() == 'yooo') {   //神秘的代码
 				let yooo = myNewTabWE.buildTr(list);
 				yooo.setAttribute('hidden', 'hidden');
 				yooo.setAttribute('name', 'yooo');
@@ -106,13 +75,23 @@ let myNewTabWE = {
 				}
 			}
 		});
-		addEventListener('keyup', e => {
+		addEventListener('keyup', () => {
 			for (let yooo of document.getElementsByName('yooo')) {
 				yooo.setAttribute('hidden', 'hidden');
 			}
 		});
 		
-		$id('change').addEventListener('click', () => {
+		$id('download').addEventListener('click', e => {
+			e.preventDefault();
+			let imageSrc = localStorage.getItem('imageSrc');
+			let imageName = localStorage.getItem('imageName') || 'bing.jpg';
+			if (imageSrc) {
+				myNewTabWE.downloadWallpaper(imageSrc, imageName);
+			}
+		});
+		
+		$id('change').addEventListener('click', e => {
+			e.preventDefault();
 			if (myNewTabWE.isNewDate()) {
 				myNewTabWE.bingIndex = 0;   //过0点重新获取
 			} else {
@@ -123,18 +102,32 @@ let myNewTabWE = {
 		
 		//自动判断并切换日期和壁纸
 		let lastCheckTime = new Date();
-		setInterval(async () => {
-			let now = new Date();
-			if (now.getDate() != lastCheckTime.getDate()) {   //第二天
-				lastCheckTime = now;
-				myNewTabWE.initDate();
+		const checkDailyUpdate = async () => {
+			if (myNewTabWE.isCheckingUpdate) {
+				return;
 			}
-			if (!myNewTabWE.config.userImage && myNewTabWE.config.autoChange && myNewTabWE.isNewDate()) {
-				await myNewTabWE.delay(9876);   //延迟获取避免刚唤醒后没有网络
-				myNewTabWE.bingIndex = 0;
-				myNewTabWE.getBingImage();
+			myNewTabWE.isCheckingUpdate = true;
+			try {
+				let now = new Date();
+				if (now.getDate() != lastCheckTime.getDate()) {   //第二天
+					lastCheckTime = now;
+					myNewTabWE.initDate();
+				}
+				if (!myNewTabWE.config.userImage && myNewTabWE.config.autoChange && myNewTabWE.isNewDate()) {
+					await myNewTabWE.delay(9876);   //延迟获取避免刚唤醒后没有网络
+					myNewTabWE.bingIndex = 0;
+					await myNewTabWE.getBingImage();
+				}
+			} finally {
+				myNewTabWE.isCheckingUpdate = false;
 			}
-		}, 60000);
+		};
+		setInterval(checkDailyUpdate, 60000);
+		document.addEventListener('visibilitychange', () => {
+			if (!document.hidden) {
+				checkDailyUpdate();
+			}
+		});
 	},
 	//初始化背景图片
 	initImage: () => {
@@ -145,12 +138,6 @@ let myNewTabWE = {
 			let imageSrc = localStorage.getItem('imageSrc');
 			if (imageSrc) {
 				document.body.style.backgroundImage = `url("${imageSrc}")`;
-				$id('download').setAttribute('download', localStorage.getItem('imageName'));
-				if (imageSrc.startsWith('http')) {
-					$id('download').setAttribute('href', imageSrc);
-				} else {
-					$id('download').setAttribute('href', URL.createObjectURL(myNewTabWE.dataURItoBlob(imageSrc)));
-				}
 				if (myNewTabWE.config.autoChange && myNewTabWE.isNewDate()) {
 					myNewTabWE.getBingImage();   //过0点重新获取
 				}
@@ -171,8 +158,10 @@ let myNewTabWE = {
 	getBingImage: async () => {
 		let data, url, image;
 		try {
-			data = (await myNewTabWE.httpRequest(`https://cn.bing.com/HPImageArchive.aspx?format=js&n=1&mkt=zh-CN&idx=${myNewTabWE.bingIndex % myNewTabWE.config.bingMaxHistory}`,
-				'json', 'https://cn.bing.com/')).images[0];
+			data = (await myNewTabWE.httpRequest(
+				`https://cn.bing.com/HPImageArchive.aspx?format=js&n=1&mkt=zh-CN&idx=${myNewTabWE.bingIndex % myNewTabWE.config.bingMaxHistory}`,
+				'json'
+			)).images[0];
 			url = 'https://cn.bing.com' + data.urlbase;
 			if (myNewTabWE.config.useBigImage == 2) {
 				url += '_UHD.jpg';
@@ -181,9 +170,9 @@ let myNewTabWE = {
 			} else if (myNewTabWE.config.useBigImage == 0) {
 				url += '_1366x768.jpg';
 			}
-			image = await myNewTabWE.httpRequest(url, 'blob', 'https://cn.bing.com/');
+			image = await myNewTabWE.httpRequest(url, 'blob');
 		} catch (e) {
-			myNewTabWE.notify(e, '获取图片失败');
+			notify(e, '获取图片失败');
 			return;
 		}
 		let reader = new FileReader();
@@ -207,28 +196,41 @@ let myNewTabWE = {
 				localStorage.setItem('imageSrc', url);
 			}
 			
-			//设置图片下载链接
-			$id('download').setAttribute('download', imageName);
-			$id('download').setAttribute('href', URL.createObjectURL(image));
 			//自动下载壁纸
 			if (myNewTabWE.config.autoDownload) {
-				if (myNewTabWE.config.downloadDir) {
-					imageName = myNewTabWE.config.downloadDir + '/' + imageName;
-				}
-				browser.downloads.download({
-					conflictAction: 'overwrite',   //覆盖旧文件避免出现重复文件
-					filename: imageName,
-					url: URL.createObjectURL(image)
-				});
+				let dir = sanitizeDownloadDir(myNewTabWE.config.downloadDir);
+				let filename = dir ? `${dir}/${imageName}` : imageName;
+				myNewTabWE.downloadWallpaper(image, filename, true);
 			}
 		};
 		reader.readAsDataURL(image);
 	},
 	
+	downloadWallpaper: (source, filename, overwrite = false) => {
+		let isBlob = source instanceof Blob;
+		let isDataUrl = typeof source === 'string' && source.startsWith('data:');
+		let url = isBlob
+			? URL.createObjectURL(source)
+			: isDataUrl
+				? URL.createObjectURL(myNewTabWE.dataURItoBlob(source))
+				: source;
+		let options = { filename, url };
+		if (overwrite) {
+			options.conflictAction = 'overwrite';   //覆盖旧文件避免出现重复文件
+		}
+		ext.downloads.download(options).catch(e => {
+			notify(e, '下载壁纸失败');
+		}).finally(() => {
+			if (isBlob || isDataUrl) {
+				setTimeout(() => URL.revokeObjectURL(url), 60000);
+			}
+		});
+	},
+	
 	buildTr: list => {
 		let tr = document.createElement('tr'),
 			th = document.createElement('th'),
-			td, a, img, textNode, path;
+			td, a, img, textNode;
 		
 		//添加分类
 		th.textContent = list.name;
@@ -268,7 +270,8 @@ let myNewTabWE = {
 	isNewDate: item => {
 		let today = new Date();
 		today.setHours(0, 0, 0);   //毫秒就不管了
-		if (new Date(parseInt(localStorage.getItem(item ? item : 'lastCheckTime'))) < today) {
+		let timestamp = parseInt(localStorage.getItem(item ? item : 'lastCheckTime'));
+		if (!timestamp || new Date(timestamp) < today) {
 			return true;
 		}
 		return false;
@@ -283,29 +286,19 @@ let myNewTabWE = {
 		}
 	},
 	
-	httpRequest: (url, type, referrer) => {
-		return new Promise((resolve, reject) => {
-			let xhr = new XMLHttpRequest();
-			if (type) {
-				xhr.responseType = type;
-			}
-			xhr.open('GET', url);
-			if (referrer) {
-				xhr.setRequestHeader('referrer', referrer);
-			}
-			xhr.onload = () => {
-				if (xhr.status == 200) {
-					resolve(xhr.response);
-				} else {
-					reject(new Error(xhr.statusText));
-				}
-			};
-			xhr.onerror = () => {
-				reject(new Error('网络错误'));
-			};
-			xhr.send(null);
-		});
+	httpRequest: async (url, type) => {
+		let response = await fetch(url);
+		if (!response.ok) {
+			throw new Error(`${response.status} ${response.statusText}`.trim());
+		}
+		if (type === 'json') {
+			return await response.json();
+		}
+		if (type === 'blob') {
+			return await response.blob();
+		}
+		return await response.text();
 	}
 };
 
-myNewTabWE.getStorage().then(myNewTabWE.init);
+myNewTabWE.getStorage().then(myNewTabWE.init, () => {});

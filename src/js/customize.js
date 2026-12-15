@@ -5,10 +5,8 @@
 **************************************************/
 'use strict';
 
-//简化函数
-const $id = id => document.getElementById(id);
 //最近修改过默认css文件的扩展版本，只针对主页
-const LAST_MODIFY_CSS_VERSION = '1.11.1';
+const LAST_MODIFY_CSS_VERSION = '2.0.0';
 
 let myNewTabWE = {
 	css: {
@@ -19,31 +17,15 @@ let myNewTabWE = {
 		index: ''
 	},
 	
-	notify: (message, title) => {
-		browser.notifications.create({
-			type: 'basic',
-			message: message + '',
-			title: title,
-			iconUrl: browser.runtime.getURL('image/home.svg')
-		});
-	},
-	
 	//获取参数
-	getStorage: () => {
-		return new Promise((resolve, reject) => {
-			browser.storage.local.get({
-				css: {
-					version: 0,
-					index: ''
-				}
-			}).then(storage => {
-				myNewTabWE.css = storage.css;
-				resolve();
-			}, e => {
-				myNewTabWE.notify(e, '获取定制css内容失败');
-				reject();
-			});
-		});
+	getStorage: async () => {
+		try {
+			const storage = await getStoredData();
+			myNewTabWE.css = storage.css;
+		} catch (e) {
+			notify(e, '获取定制css内容失败');
+			throw e;
+		}
 	},
 	
 	initConf: async () => {
@@ -52,8 +34,12 @@ let myNewTabWE = {
 				$id('tips').textContent = '此扩展的默认css相对于定制主页时的默认css有改动，请检查定制css是否需要更新';
 			}
 		}
-		let response = await fetch('../css/index.css');   //读取默认css
-		myNewTabWE.defaultCss.index = (await response.text()).split(/\*{50}\/\n/)[1];   //去除文件头备注
+		try {
+			let response = await fetch('../css/index.css');   //读取默认css
+			myNewTabWE.defaultCss.index = (await response.text()).replace(/^\/\*[\s\S]*?\*{50}\/\r?\n/, '');   //去除文件头备注
+		} catch (e) {
+			notify(e, '读取默认css失败');
+		}
 		if (myNewTabWE.css.index) {
 			$id('index-css').value = myNewTabWE.css.index;
 			myNewTabWE.adjustRows($id('index-css'));
@@ -65,8 +51,8 @@ let myNewTabWE = {
 		$id('index-save').addEventListener('click', () => {
 			myNewTabWE.css.version = $id('index-css').value == '' ? 0 : LAST_MODIFY_CSS_VERSION;
 			myNewTabWE.css.index = $id('index-css').value;
-			browser.storage.local.set({css: myNewTabWE.css}).then(null, e => {
-				myNewTabWE.notify(e, '设置定制css内容失败');
+			ext.storage.local.set({css: myNewTabWE.css}).then(null, e => {
+				notify(e, '设置定制css内容失败');
 			});
 		});
 		$id('index-default').addEventListener('click', () => {
@@ -102,4 +88,4 @@ let myNewTabWE = {
 	}
 };
 
-myNewTabWE.getStorage().then(myNewTabWE.init);
+myNewTabWE.getStorage().then(myNewTabWE.init, () => {});
