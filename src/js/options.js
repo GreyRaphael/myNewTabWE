@@ -87,9 +87,12 @@ let myNewTabWE = {
 	//初始化选项
 	initConf: () => {
 		$id('newtab-open').checked = myNewTabWE.config.newTabOpen;
-		if (myNewTabWE.config.bingMaxHistory > 8 || myNewTabWE.config.bingMaxHistory < 2) {
-			myNewTabWE.config.bingMaxHistory = 8;
+		const maxHistory = parseInt(myNewTabWE.config.bingMaxHistory, 10);
+		if (Number.isNaN(maxHistory) || maxHistory > 15 || maxHistory < 2) {
+			myNewTabWE.config.bingMaxHistory = 15;
 			myNewTabWE.setStorage(true);
+		} else {
+			myNewTabWE.config.bingMaxHistory = maxHistory;
 		}
 		$id('bing-max-history').value = myNewTabWE.config.bingMaxHistory;
 		if (myNewTabWE.config.useBigImage == 2) {
@@ -261,7 +264,7 @@ let myNewTabWE = {
 			myNewTabWE.setStorage(true);
 		});
 		$id('bing-max-history').addEventListener('change', e => {
-			myNewTabWE.config.bingMaxHistory = e.target.value;
+			myNewTabWE.config.bingMaxHistory = parseInt(e.target.value, 10);
 			myNewTabWE.setStorage(true);
 		});
 		$id('UHD').addEventListener('click', () => {

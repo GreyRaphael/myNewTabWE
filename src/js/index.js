@@ -135,10 +135,21 @@ let myNewTabWE = {
 	getBingImage: async () => {
 		let data, url, image;
 		try {
-			data = (await myNewTabWE.httpRequest(
-				`https://cn.bing.com/HPImageArchive.aspx?format=js&n=1&mkt=zh-CN&idx=${myNewTabWE.bingIndex % myNewTabWE.config.bingMaxHistory}`,
-				'json'
-			)).images[0];
+			const maxHistory = Math.min(15, Math.max(2, parseInt(myNewTabWE.config.bingMaxHistory, 10) || 15));
+			const offset = myNewTabWE.bingIndex % maxHistory;
+			if (offset <= 7) {
+				const res = await myNewTabWE.httpRequest(
+					`https://cn.bing.com/HPImageArchive.aspx?format=js&n=1&mkt=zh-CN&idx=${offset}`,
+					'json'
+				);
+				data = res.images[0];
+			} else {
+				const res = await myNewTabWE.httpRequest(
+					`https://cn.bing.com/HPImageArchive.aspx?format=js&n=${offset - 6}&mkt=zh-CN&idx=7`,
+					'json'
+				);
+				data = res.images[offset - 7] || res.images[res.images.length - 1];
+			}
 			url = 'https://cn.bing.com' + data.urlbase;
 			if (myNewTabWE.config.useBigImage == 2) {
 				url += '_UHD.jpg';
