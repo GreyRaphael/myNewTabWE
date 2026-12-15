@@ -1,0 +1,15 @@
+{
+	"author": "sakuyaa & GreyRaphael",
+	"browser_specific_settings": {
+		"gecko": {
+			"id": "myNewTabWE@GreyRaphael",
+			"strict_min_version": "140.0",
+			"data_collection_permissions": {
+				"required": ["none"]
+			}
+		}
+	},
+	"chrome_settings_overrides": {
+		"homepage": "html/index.html"
+	}
+}

@@ -1,0 +1,32 @@
+{
+	"manifest_version": 3,
+	"name": "myNewTab WE",
+	"version": "2.0.0",
+	"description": "myNewTabMod这个扩展的WebExtension版本，支持Firefox 162+与Chromium 150+",
+	"homepage_url": "https://github.com/GreyRaphael/myNewTabWE",
+	"icons": {
+		"16": "image/icon-16.png",
+		"48": "image/icon-48.png",
+		"128": "image/icon-128.png"
+	},
+	"chrome_url_overrides": {
+		"newtab": "html/index.html"
+	},
+	"options_ui": {
+		"open_in_tab": true,
+		"page": "html/options.html"
+	},
+	"permissions": [
+		"downloads",
+		"notifications",
+		"storage",
+		"unlimitedStorage"
+	],
+	"host_permissions": [
+		"https://cn.bing.com/*"
+	],
+	"optional_host_permissions": [
+		"http://*/*",
+		"https://*/*"
+	]
+}
