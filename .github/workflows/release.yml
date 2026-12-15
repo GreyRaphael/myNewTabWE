@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: 检出仓库
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: 配置 Node.js
         uses: actions/setup-node@v4
@@ -87,10 +89,33 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ github.ref_name }}"
+          TAG_NOTES=$(git for-each-ref --format='%(contents)' "refs/tags/${TAG}")
+          PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)
+
+          {
+            if [[ -n "$TAG_NOTES" ]]; then
+              echo "$TAG_NOTES"
+            else
+              echo "## 更新内容"
+            fi
+
+            if [[ -n "$PREV_TAG" ]]; then
+              COMMITS=$(git log "${PREV_TAG}..${TAG}" --no-merges --pretty=format:"- %s (%h)")
+              if [[ -n "$COMMITS" ]]; then
+                echo ""
+                echo "### 完整提交记录"
+                echo "$COMMITS"
+              fi
+              echo ""
+              echo "**完整对比**：https://github.com/${{ github.repository }}/compare/${PREV_TAG}...${TAG}"
+            fi
+          } > /tmp/release-notes.md
+
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/artifacts/*.xpi dist/artifacts/*.crx --clobber
+            gh release edit "$TAG" --title "$TAG" --notes-file /tmp/release-notes.md
           else
             gh release create "$TAG" dist/artifacts/*.xpi dist/artifacts/*.crx \
               --title "$TAG" \
-              --generate-notes
+              --notes-file /tmp/release-notes.md
           fi
