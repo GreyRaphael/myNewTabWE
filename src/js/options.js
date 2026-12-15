@@ -53,17 +53,10 @@ let myNewTabWE = {
 						return;
 					}
 					if (json.config && typeof json.config === 'object') {
-						const { weatherSrc: _ignoredWeatherSrc, ...cleanConfig } = json.config;
-						storage.config = { ...DEFAULT_CONFIG.config, ...cleanConfig };
+						storage.config = pickConfig(json.config);
 					}
 					if (Array.isArray(json.sites)) {
 						storage.sites = json.sites;
-					}
-					if (json.css && typeof json.css === 'object') {
-						storage.css = {
-							version: json.css.version ?? 0,
-							index: json.css.index ?? ''
-						};
 					}
 					ext.storage.local.clear().then(() => ext.storage.local.set(storage)).then(() => {
 						location.reload();   //刷新网页
@@ -75,18 +68,10 @@ let myNewTabWE = {
 			};
 			upload.click();
 		});
-		$id('export').addEventListener('click', async () => {
-			let css = { ...DEFAULT_CONFIG.css };
-			try {   //获取定制css内容
-				const data = await getStoredData();
-				css = data.css;
-			} catch(e) {
-				notify(e, '获取定制css内容失败');
-			}
+		$id('export').addEventListener('click', () => {
 			const blobUrl = URL.createObjectURL(new Blob([JSON.stringify({
 				config: myNewTabWE.config,
-				sites: myNewTabWE.sites,
-				css: css
+				sites: myNewTabWE.sites
 			}, null, '\t')], { type: 'application/json' }));
 			ext.downloads.download({
 				filename: 'myNewTabWE.json',
@@ -117,8 +102,6 @@ let myNewTabWE = {
 		$id('auto-change').checked = myNewTabWE.config.autoChange;
 		$id('auto-download').checked = myNewTabWE.config.autoDownload;
 		$id('download-dir').value = myNewTabWE.config.downloadDir;
-		$id('user-image').checked = myNewTabWE.config.userImage;
-		$id('user-image-src').value = myNewTabWE.config.userImageSrc;
 		$id('title').value = myNewTabWE.config.title;
 	},
 	//初始化导航网址
@@ -303,30 +286,6 @@ let myNewTabWE = {
 		});
 		$id('download-dir').addEventListener('change', e => {
 			myNewTabWE.config.downloadDir = e.target.value;
-			myNewTabWE.setStorage(true);
-		});
-		$id('user-image').addEventListener('click', e => {
-			myNewTabWE.config.userImage = e.target.checked;
-			myNewTabWE.setStorage(true);
-		});
-		$id('image-upload').addEventListener('click', () => {
-			upload.value = '';
-			upload.setAttribute('accept', 'image/*');
-			upload.onchange = () => {
-				if (!upload.files?.length) {
-					return;
-				}
-				let reader = new FileReader();
-				reader.onload = () => {
-					$id('user-image-src').value = myNewTabWE.config.userImageSrc = reader.result;
-					myNewTabWE.setStorage(true);
-				};
-				reader.readAsDataURL(upload.files[0]);
-			};
-			upload.click();
-		});
-		$id('user-image-src').addEventListener('change', e => {
-			myNewTabWE.config.userImageSrc = e.target.value;
 			myNewTabWE.setStorage(true);
 		});
 		$id('title').addEventListener('change', e => {

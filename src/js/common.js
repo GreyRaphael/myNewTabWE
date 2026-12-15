@@ -16,15 +16,9 @@ const DEFAULT_CONFIG = {
 		downloadDir: 'bingImg',   //相对于浏览器下载文件夹的目录
 		newTabOpen: true,   //是否新标签页打开导航链接
 		title: '我的主页',   //网页标题
-		useBigImage: 2,   //bing图片的尺寸，0为默认的1366x768，1为1920x1080，2为UHD
-		userImage: false,   //使用自定义壁纸
-		userImageSrc: ''   //自定义壁纸的URL
+		useBigImage: 2   //bing图片的尺寸，0为默认的1366x768，1为1920x1080，2为UHD
 	},
-	sites: [],
-	css: {
-		version: 0,
-		index: ''
-	}
+	sites: []
 };
 
 function notify(message, title = 'myNewTab WE') {
@@ -38,12 +32,23 @@ function notify(message, title = 'myNewTab WE') {
 	});
 }
 
+function pickConfig(raw) {
+	const merged = { ...DEFAULT_CONFIG.config };
+	if (raw && typeof raw === 'object') {
+		for (const key of Object.keys(DEFAULT_CONFIG.config)) {
+			if (raw[key] !== undefined) {
+				merged[key] = raw[key];
+			}
+		}
+	}
+	return merged;
+}
+
 async function getStoredData() {
 	const storage = await ext.storage.local.get(DEFAULT_CONFIG);
 	return {
-		config: { ...DEFAULT_CONFIG.config, ...(storage.config || {}) },
-		sites: Array.isArray(storage.sites) ? storage.sites : [],
-		css: { ...DEFAULT_CONFIG.css, ...(storage.css || {}) }
+		config: pickConfig(storage.config),
+		sites: Array.isArray(storage.sites) ? storage.sites : []
 	};
 }
 

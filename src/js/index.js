@@ -10,9 +10,6 @@ let myNewTabWE = {
 	isCheckingUpdate: false,
 	config: {},
 	sites: [],
-	css: {
-		index: ''
-	},
 	
 	//获取参数
 	getStorage: async () => {
@@ -20,26 +17,12 @@ let myNewTabWE = {
 			const storage = await getStoredData();
 			myNewTabWE.config = storage.config;
 			myNewTabWE.sites = storage.sites;
-			myNewTabWE.css = storage.css;
 		} catch (e) {
 			notify(e, '获取myNewTabWE配置失败');
 			throw e;
 		}
 	},
 	
-	//初始化css
-	initCss: () => {
-		if (myNewTabWE.css.index) {
-			let style = document.createElement('style');
-			style.appendChild(document.createTextNode(myNewTabWE.css.index));
-			document.head.appendChild(style);
-		} else {
-			let link = document.createElement('link');
-			link.rel = 'stylesheet';
-			link.href = '../css/index.css';
-			document.head.appendChild(link);
-		}
-	},
 	//初始化日期
 	initDate: () => {
 		let date = Solar.getSolar(new Date());
@@ -113,7 +96,7 @@ let myNewTabWE = {
 					lastCheckTime = now;
 					myNewTabWE.initDate();
 				}
-				if (!myNewTabWE.config.userImage && myNewTabWE.config.autoChange && myNewTabWE.isNewDate()) {
+				if (myNewTabWE.config.autoChange && myNewTabWE.isNewDate()) {
 					await myNewTabWE.delay(9876);   //延迟获取避免刚唤醒后没有网络
 					myNewTabWE.bingIndex = 0;
 					await myNewTabWE.getBingImage();
@@ -131,24 +114,18 @@ let myNewTabWE = {
 	},
 	//初始化背景图片
 	initImage: () => {
-		if (myNewTabWE.config.userImage) {   //使用自定义壁纸
-			document.body.style.backgroundImage = `url("${myNewTabWE.config.userImageSrc}")`;
-			$id('download').setAttribute('hidden', 'hidden');
-		} else {
-			let imageSrc = localStorage.getItem('imageSrc');
-			if (imageSrc) {
-				document.body.style.backgroundImage = `url("${imageSrc}")`;
-				if (myNewTabWE.config.autoChange && myNewTabWE.isNewDate()) {
-					myNewTabWE.getBingImage();   //过0点重新获取
-				}
-			} else {
-				myNewTabWE.getBingImage();
+		let imageSrc = localStorage.getItem('imageSrc');
+		if (imageSrc) {
+			document.body.style.backgroundImage = `url("${imageSrc}")`;
+			if (myNewTabWE.config.autoChange && myNewTabWE.isNewDate()) {
+				myNewTabWE.getBingImage();   //过0点重新获取
 			}
+		} else {
+			myNewTabWE.getBingImage();
 		}
 	},
 	init: () => {
 		document.title = myNewTabWE.config.title;
-		myNewTabWE.initCss();
 		myNewTabWE.initDate();
 		myNewTabWE.initSite();
 		myNewTabWE.initListener();
