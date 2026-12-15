@@ -2,7 +2,7 @@
 	"manifest_version": 3,
 	"name": "myNewTab WE",
 	"version": "2.1.0",
-	"description": "myNewTabMod这个扩展的WebExtension版本，支持Firefox 162+与Chromium 150+",
+	"description": "简约优雅的 Bing 日图新标签页，集成多引擎搜索、网址导航、倒计时、便签待办与 WebDAV 同步，支持 Firefox 162+ 与 Chromium 150+",
 	"homepage_url": "https://github.com/GreyRaphael/myNewTabWE",
 	"icons": {
 		"16": "image/icon-16.png",

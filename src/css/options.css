@@ -1,7 +1,7 @@
 /**************************************************
-* 	myNewTabWE by sakuyaa.
-*	
-*	https://github.com/sakuyaa/
+*	myNewTab WE by sakuyaa & GreyRaphael
+*
+*	https://github.com/GreyRaphael/myNewTabWE
 **************************************************/
 :root,
 :root[data-theme="light"] {
@@ -276,7 +276,7 @@ select:focus {
 	width: 100%;
 }
 
-#edit-modal input:not([size]),
+#edit-modal input,
 #download-dir,
 #title {
 	width: 100%;

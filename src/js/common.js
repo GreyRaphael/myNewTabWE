@@ -1,7 +1,7 @@
 /**************************************************
-*	myNewTabWE by sakuyaa.
+*	myNewTab WE by sakuyaa & GreyRaphael
 *
-*	https://github.com/sakuyaa/
+*	https://github.com/GreyRaphael/myNewTabWE
 **************************************************/
 'use strict';
 

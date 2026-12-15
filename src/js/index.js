@@ -1,7 +1,7 @@
 /**************************************************
-*	myNewTabWE by sakuyaa.
+*	myNewTab WE by sakuyaa & GreyRaphael
 *
-*	https://github.com/sakuyaa/
+*	https://github.com/GreyRaphael/myNewTabWE
 **************************************************/
 'use strict';
 
@@ -125,9 +125,6 @@ let myNewTabWE = {
 			return;
 		}
 		for (const group of myNewTabWE.sites) {
-			if (group.name?.toLowerCase() === 'yooo') {
-				continue;
-			}
 			const groupMatch = group.name?.toLowerCase().includes(query);
 			for (const site of group.list) {
 				if (
@@ -512,8 +509,7 @@ let myNewTabWE = {
 		const container = $id('nav-content');
 		container.textContent = '';
 
-		const hasVisibleGroup = myNewTabWE.sites.some(g => g.name?.toLowerCase() !== 'yooo');
-		if (!myNewTabWE.sites.length || !hasVisibleGroup) {
+		if (!myNewTabWE.sites.length) {
 			const empty = document.createElement('div');
 			empty.className = 'nav-empty';
 			const text = document.createElement('span');
@@ -526,9 +522,7 @@ let myNewTabWE = {
 			empty.appendChild(text);
 			empty.appendChild(addBtn);
 			container.appendChild(empty);
-			if (!myNewTabWE.sites.length) {
-				return;
-			}
+			return;
 		}
 
 		const isList = myNewTabWE.config.navLayout === 'list';
@@ -536,14 +530,9 @@ let myNewTabWE = {
 		groupsWrap.className = `nav-groups ${isList ? 'layout-list' : 'layout-grid'}`;
 
 		myNewTabWE.sites.forEach((group, groupIndex) => {
-			const isYooo = group.name?.toLowerCase() === 'yooo';
 			if (isList) {
 				const row = document.createElement('div');
 				row.className = 'nav-list-row';
-				if (isYooo) {
-					row.hidden = true;
-					row.setAttribute('name', 'yooo');
-				}
 				const th = document.createElement('div');
 				th.className = 'nav-list-th';
 				th.textContent = group.name;
@@ -571,10 +560,6 @@ let myNewTabWE = {
 			} else {
 				const block = document.createElement('div');
 				block.className = 'nav-group-block';
-				if (isYooo) {
-					block.hidden = true;
-					block.setAttribute('name', 'yooo');
-				}
 				const header = document.createElement('div');
 				header.className = 'group-header';
 				const nameEl = document.createElement('span');
@@ -1099,13 +1084,7 @@ let myNewTabWE = {
 		myNewTabWE.initNotesWidget();
 		myNewTabWE.initScrollNavigation();
 
-		//神秘的代码
 		addEventListener('keydown', e => {
-			if ((e.key.toLowerCase() == 'q') && e.ctrlKey) {
-				for (let yooo of document.getElementsByName('yooo')) {
-					yooo.hidden = false;
-				}
-			}
 			if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && myNewTabWE.config.showSearch) {
 				const active = document.activeElement;
 				const isEditing = active && (
@@ -1132,11 +1111,6 @@ let myNewTabWE = {
 				} else if (document.body.classList.contains('zen-mode')) {
 					myNewTabWE.setZenMode(false);
 				}
-			}
-		});
-		addEventListener('keyup', () => {
-			for (let yooo of document.getElementsByName('yooo')) {
-				yooo.hidden = true;
 			}
 		});
 		
@@ -1385,10 +1359,10 @@ let myNewTabWE = {
 		return new Blob([arrayBuffer], {type: dataURI.substring(dataURI.indexOf(':') + 1, dataURI.indexOf(';'))});
 	},
 	
-	isNewDate: item => {
+	isNewDate: () => {
 		let today = new Date();
 		today.setHours(0, 0, 0);   //毫秒就不管了
-		let timestamp = parseInt(localStorage.getItem(item ? item : 'lastCheckTime'));
+		let timestamp = parseInt(localStorage.getItem('lastCheckTime'));
 		if (!timestamp || new Date(timestamp) < today) {
 			return true;
 		}
@@ -1409,13 +1383,7 @@ let myNewTabWE = {
 		if (!response.ok) {
 			throw new Error(`${response.status} ${response.statusText}`.trim());
 		}
-		if (type === 'json') {
-			return await response.json();
-		}
-		if (type === 'blob') {
-			return await response.blob();
-		}
-		return await response.text();
+		return type === 'blob' ? await response.blob() : await response.json();
 	}
 };
 

@@ -1,7 +1,7 @@
 /**************************************************
-* 	myNewTabWE by sakuyaa.
-*	
-*	https://github.com/sakuyaa/
+*	myNewTab WE by sakuyaa & GreyRaphael
+*
+*	https://github.com/GreyRaphael/myNewTabWE
 **************************************************/
 'use strict';
 
@@ -12,6 +12,7 @@ let myNewTabWE = {
 	sites: [],
 	countdowns: [],
 	notes: { text: '', todos: [] },
+	editToken: 0,
 	
 	//获取参数
 	getStorage: async () => {
@@ -431,24 +432,23 @@ let myNewTabWE = {
 			};
 			upload.click();
 		});
-		let count = 0;   //用来判断获取到的图标时的模态框是否还是原来的
-		$id('edit-modal').setAttribute('count', count);
+		myNewTabWE.editToken = 0;   //用来判断异步获取图标完成时弹窗是否仍是同一次打开
 		$id('edit-geticon').addEventListener('click', async () => {
 			const btn = $id('edit-geticon');
-			const currentCount = parseInt($id('edit-modal').getAttribute('count'), 10);
+			const currentToken = myNewTabWE.editToken;
 			btn.disabled = true;
 			btn.textContent = '正在获取';
 			try {
 				const dataUrl = await fetchSiteIcon($id('edit-url').value);
-				if (currentCount === parseInt($id('edit-modal').getAttribute('count'), 10)) {
+				if (currentToken === myNewTabWE.editToken) {
 					$id('edit-icon').value = dataUrl;
 				}
 			} catch (e) {
-				if (currentCount === parseInt($id('edit-modal').getAttribute('count'), 10)) {
+				if (currentToken === myNewTabWE.editToken) {
 					notify(e.message || e, '获取图标失败');
 				}
 			} finally {
-				if (currentCount === parseInt($id('edit-modal').getAttribute('count'), 10)) {
+				if (currentToken === myNewTabWE.editToken) {
 					btn.textContent = '自动获取';
 				}
 				btn.disabled = false;
@@ -633,6 +633,7 @@ let myNewTabWE = {
 	},
 	editSite: site => {
 		return new Promise((resolve, reject) => {
+			myNewTabWE.editToken++;
 			$id('edit-title').value = site.title;
 			$id('edit-url').value = site.url;
 			$id('edit-icon').value = site.icon;
@@ -642,12 +643,12 @@ let myNewTabWE = {
 				site.url = $id('edit-url').value;
 				site.icon = $id('edit-icon').value;
 				$id('edit-modal').style.display = 'none';
-				$id('edit-modal').setAttribute('count', parseInt($id('edit-modal').getAttribute('count'), 10) + 1);
+				myNewTabWE.editToken++;
 				resolve();
 			};
 			$id('edit-cancel').onclick = () => {
 				$id('edit-modal').style.display = 'none';
-				$id('edit-modal').setAttribute('count', parseInt($id('edit-modal').getAttribute('count'), 10) + 1);
+				myNewTabWE.editToken++;
 				reject();
 			};
 			$id('edit-modal').style.display = 'flex';

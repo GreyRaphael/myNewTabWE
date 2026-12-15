@@ -13,7 +13,7 @@
 			<div class="group modal-box">
 				<div class="header">编辑</div>
 				<div class="content">
-					<table rules="rows">
+					<table>
 						<tr>
 							<td>标题</td>
 							<td><input id="edit-title" placeholder="项目主页" /></td>
@@ -26,7 +26,7 @@
 							<td>图标</td>
 							<td>
 								<div class="inline-row">
-									<input id="edit-icon" size="50" placeholder="图标地址或Data URL（留空显示首字图标）" />
+									<input id="edit-icon" placeholder="图标地址或Data URL（留空显示首字图标）" />
 									<button id="edit-upload" type="button">上传图标</button>
 									<button id="edit-geticon" type="button">自动获取</button>
 								</div>
@@ -59,7 +59,7 @@
 		<div class="group">
 			<div class="header">选项<button id="config-default" type="button">恢复默认</button></div>
 			<div class="content">
-				<table rules="rows" id="config">
+				<table id="config">
 					<tr>
 						<td>主题预设</td>
 						<td>
@@ -160,7 +160,7 @@
 					<input id="engine-url-input" type="url" placeholder="搜索URL模板，含 %s（如 https://duckduckgo.com/?q=%s）" required="required" class="flex-grow" />
 					<button type="submit">添加引擎</button>
 				</form>
-				<table id="engines-table" class="data-table" rules="rows">
+				<table id="engines-table" class="data-table">
 					<tr>
 						<th>徽章</th>
 						<th>名称</th>
@@ -180,7 +180,7 @@
 					<label class="checkbox-label"><input id="countdown-repeat-input" type="checkbox" /> 每年循环</label>
 					<button type="submit">添加</button>
 				</form>
-				<table id="countdowns-table" class="data-table" rules="rows">
+				<table id="countdowns-table" class="data-table">
 					<tr>
 						<th>事件名称</th>
 						<th>目标日期</th>
@@ -204,7 +204,7 @@
 						<button class="group-up" type="button">上移</button>
 					</div>
 					<div class="content">
-						<table class="group-table" rules="rows">
+						<table class="group-table">
 							<tr>
 								<th>标题</th>
 								<th>图标</th>
