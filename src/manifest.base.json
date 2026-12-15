@@ -1,7 +1,7 @@
 {
 	"manifest_version": 3,
 	"name": "myNewTab WE",
-	"version": "2.0.1",
+	"version": "2.0.2",
 	"description": "myNewTabMod这个扩展的WebExtension版本，支持Firefox 162+与Chromium 150+",
 	"homepage_url": "https://github.com/GreyRaphael/myNewTabWE",
 	"icons": {
