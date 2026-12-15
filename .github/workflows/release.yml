@@ -1,0 +1,96 @@
+name: Release Extensions
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '可选版本号（留空则读取 manifest.base.json）'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 配置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 解析版本号
+        id: version
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            RAW_VERSION="${{ github.ref_name }}"
+          elif [[ -n "${{ inputs.version }}" ]]; then
+            RAW_VERSION="${{ inputs.version }}"
+          else
+            RAW_VERSION=$(node -e "console.log(JSON.parse(require('fs').readFileSync('src/manifest.base.json', 'utf8')).version)")
+          fi
+          VERSION="${RAW_VERSION#v}"
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: 构建 Firefox 与 Chromium 扩展包
+        env:
+          VERSION: ${{ env.VERSION }}
+          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
+          FIREFOX_ADDON_ID: ${{ vars.FIREFOX_ADDON_ID }}
+        run: node scripts/build.mjs
+
+      - name: 可选执行 Firefox AMO 签名 (unlisted)
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [[ -n "$AMO_JWT_ISSUER" && -n "$AMO_JWT_SECRET" ]]; then
+            npx --yes web-ext sign \
+              --source-dir dist/firefox \
+              --artifacts-dir dist/signed-firefox \
+              --channel unlisted \
+              --api-key "$AMO_JWT_ISSUER" \
+              --api-secret "$AMO_JWT_SECRET"
+            SIGNED_XPI=$(find dist/signed-firefox -maxdepth 1 -name '*.xpi' | head -n 1)
+            if [[ -z "$SIGNED_XPI" ]]; then
+              echo "未找到 AMO 签名后的 .xpi 文件" >&2
+              exit 1
+            fi
+            cp "$SIGNED_XPI" "dist/artifacts/myNewTabWE-${VERSION}-firefox.xpi"
+            echo "Firefox 扩展已完成 AMO unlisted 签名。" >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "### 构建提示"
+              echo "- 未配置 \`AMO_JWT_ISSUER\` / \`AMO_JWT_SECRET\`，已输出未签名 \`myNewTabWE-${VERSION}-firefox.xpi\`（正式版 Firefox 需使用已签名包，或通过 \`about:debugging\` 临时加载 \`dist/firefox/manifest.json\`）。"
+              echo "- 如需固定 Chromium 扩展 ID，请在仓库 Secrets 中配置 \`CRX_PRIVATE_KEY\`（RSA 2048 PEM 私钥）。"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: 上传构建产物 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: myNewTabWE-${{ env.VERSION }}
+          path: dist/artifacts/*
+
+      - name: 发布 GitHub Release 并附带 XPI / CRX
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ github.ref_name }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/artifacts/*.xpi dist/artifacts/*.crx --clobber
+          else
+            gh release create "$TAG" dist/artifacts/*.xpi dist/artifacts/*.crx \
+              --title "$TAG" \
+              --generate-notes
+          fi
