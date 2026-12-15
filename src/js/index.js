@@ -11,6 +11,10 @@ let myNewTabWE = {
 	clockTimer: null,
 	activeResultIndex: -1,
 	matchedSites: [],
+	dragState: null,
+	modalTarget: null,
+	modalToken: 0,
+	contextTarget: null,
 	config: {},
 	sites: [],
 	countdowns: [],
@@ -301,49 +305,543 @@ let myNewTabWE = {
 		}
 	},
 
-	//渲染导航网址（基础版，批次4升级为网格/列表与内联编辑拖拽）
+	//创建标准线性SVG图标
+	createSvgIcon: type => {
+		const NS = 'http://www.w3.org/2000/svg';
+		const svg = document.createElementNS(NS, 'svg');
+		svg.setAttribute('viewBox', '0 0 24 24');
+		svg.setAttribute('fill', 'none');
+		svg.setAttribute('stroke', 'currentColor');
+		svg.setAttribute('stroke-width', '2');
+		svg.setAttribute('stroke-linecap', 'round');
+		svg.setAttribute('stroke-linejoin', 'round');
+		if (type === 'grid') {
+			svg.setAttribute('width', '15');
+			svg.setAttribute('height', '15');
+			for (const [x, y] of [[3, 3], [14, 3], [14, 14], [3, 14]]) {
+				const r = document.createElementNS(NS, 'rect');
+				r.setAttribute('x', x);
+				r.setAttribute('y', y);
+				r.setAttribute('width', '7');
+				r.setAttribute('height', '7');
+				r.setAttribute('rx', '1');
+				svg.appendChild(r);
+			}
+		} else if (type === 'list') {
+			svg.setAttribute('width', '15');
+			svg.setAttribute('height', '15');
+			for (const y of [6, 12, 18]) {
+				const line = document.createElementNS(NS, 'line');
+				line.setAttribute('x1', '8');
+				line.setAttribute('y1', y);
+				line.setAttribute('x2', '21');
+				line.setAttribute('y2', y);
+				svg.appendChild(line);
+				const dot = document.createElementNS(NS, 'line');
+				dot.setAttribute('x1', '3');
+				dot.setAttribute('y1', y);
+				dot.setAttribute('x2', '3.01');
+				dot.setAttribute('y2', y);
+				svg.appendChild(dot);
+			}
+		} else if (type === 'edit') {
+			svg.setAttribute('width', '11');
+			svg.setAttribute('height', '11');
+			const p = document.createElementNS(NS, 'path');
+			p.setAttribute('d', 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z');
+			svg.appendChild(p);
+		} else {
+			svg.setAttribute('width', '16');
+			svg.setAttribute('height', '16');
+			for (const [x1, y1, x2, y2] of [[12, 5, 12, 19], [5, 12, 19, 12]]) {
+				const line = document.createElementNS(NS, 'line');
+				line.setAttribute('x1', x1);
+				line.setAttribute('y1', y1);
+				line.setAttribute('x2', x2);
+				line.setAttribute('y2', y2);
+				svg.appendChild(line);
+			}
+		}
+		return svg;
+	},
+
+	//更新布局切换按钮图标与提示
+	updateLayoutButton: () => {
+		const btn = $id('layout-toggle');
+		const isList = myNewTabWE.config.navLayout === 'list';
+		btn.textContent = '';
+		btn.appendChild(myNewTabWE.createSvgIcon(isList ? 'grid' : 'list'));
+		btn.title = isList ? '当前：列表视图（点击切换为网格视图）' : '当前：网格视图（点击切换为列表视图）';
+	},
+
+	//清除拖拽高亮状态
+	clearDragIndicators: () => {
+		myNewTabWE.dragState = null;
+		document.querySelectorAll('.dragging, .drag-over').forEach(el => {
+			el.classList.remove('dragging', 'drag-over');
+		});
+	},
+
+	//构建站点链接内容
+	buildSiteAnchor: (site, titleClass = '') => {
+		const a = document.createElement('a');
+		a.draggable = false;
+		a.href = /^javascript:/i.test(String(site.url || '').trim()) ? '#' : site.url;
+		if (myNewTabWE.config.newTabOpen) {
+			a.target = '_blank';
+		}
+		const iconEl = createSiteIconElement(site, 'site-icon');
+		iconEl.draggable = false;
+		a.appendChild(iconEl);
+		const titleEl = document.createElement('span');
+		if (titleClass) {
+			titleEl.className = titleClass;
+		}
+		titleEl.textContent = site.title;
+		a.appendChild(titleEl);
+		return a;
+	},
+
+	//为站点节点绑定拖拽排序与右键菜单
+	attachSiteInteractions: (el, groupIndex, siteIndex) => {
+		el.draggable = true;
+		el.addEventListener('contextmenu', e => {
+			e.preventDefault();
+			myNewTabWE.openContextMenu(e, groupIndex, siteIndex);
+		});
+		el.addEventListener('dragstart', e => {
+			e.stopPropagation();
+			myNewTabWE.closeContextMenu();
+			myNewTabWE.dragState = { type: 'site', groupIndex, siteIndex };
+			if (e.dataTransfer) {
+				e.dataTransfer.effectAllowed = 'move';
+				e.dataTransfer.setData('text/plain', `site:${groupIndex}:${siteIndex}`);
+			}
+			el.classList.add('dragging');
+		});
+		el.addEventListener('dragover', e => {
+			if (myNewTabWE.dragState?.type !== 'site') {
+				return;
+			}
+			const { groupIndex: fromGroup, siteIndex: fromSite } = myNewTabWE.dragState;
+			if (fromGroup === groupIndex && fromSite === siteIndex) {
+				return;
+			}
+			e.preventDefault();
+			e.stopPropagation();
+			el.classList.add('drag-over');
+		});
+		el.addEventListener('dragleave', () => {
+			el.classList.remove('drag-over');
+		});
+		el.addEventListener('drop', async e => {
+			if (myNewTabWE.dragState?.type !== 'site') {
+				return;
+			}
+			e.preventDefault();
+			e.stopPropagation();
+			const { groupIndex: fromGroup, siteIndex: fromSite } = myNewTabWE.dragState;
+			myNewTabWE.clearDragIndicators();
+			if (fromGroup === groupIndex && fromSite === siteIndex) {
+				return;
+			}
+			const [moved] = myNewTabWE.sites[fromGroup].list.splice(fromSite, 1);
+			myNewTabWE.sites[groupIndex].list.splice(siteIndex, 0, moved);
+			myNewTabWE.renderSites();
+			await saveStoredData({ sites: myNewTabWE.sites });
+		});
+		el.addEventListener('dragend', myNewTabWE.clearDragIndicators);
+	},
+
+	//为分组容器绑定分组拖拽排序与站点跨组放入
+	attachGroupInteractions: (handleEl, containerEl, groupIndex) => {
+		handleEl.draggable = true;
+		handleEl.addEventListener('dragstart', e => {
+			myNewTabWE.closeContextMenu();
+			myNewTabWE.dragState = { type: 'group', groupIndex };
+			if (e.dataTransfer) {
+				e.dataTransfer.effectAllowed = 'move';
+				e.dataTransfer.setData('text/plain', `group:${groupIndex}`);
+			}
+			containerEl.classList.add('dragging');
+		});
+		handleEl.addEventListener('dragend', myNewTabWE.clearDragIndicators);
+
+		containerEl.addEventListener('dragover', e => {
+			if (!myNewTabWE.dragState) {
+				return;
+			}
+			if (myNewTabWE.dragState.type === 'group' && myNewTabWE.dragState.groupIndex === groupIndex) {
+				return;
+			}
+			e.preventDefault();
+			containerEl.classList.add('drag-over');
+		});
+		containerEl.addEventListener('dragleave', e => {
+			if (!containerEl.contains(e.relatedTarget)) {
+				containerEl.classList.remove('drag-over');
+			}
+		});
+		containerEl.addEventListener('drop', async e => {
+			if (!myNewTabWE.dragState) {
+				return;
+			}
+			e.preventDefault();
+			const state = myNewTabWE.dragState;
+			myNewTabWE.clearDragIndicators();
+			if (state.type === 'group') {
+				if (state.groupIndex === groupIndex) {
+					return;
+				}
+				const [movedGroup] = myNewTabWE.sites.splice(state.groupIndex, 1);
+				myNewTabWE.sites.splice(groupIndex, 0, movedGroup);
+			} else if (state.type === 'site') {
+				const [movedSite] = myNewTabWE.sites[state.groupIndex].list.splice(state.siteIndex, 1);
+				myNewTabWE.sites[groupIndex].list.push(movedSite);
+			}
+			myNewTabWE.renderSites();
+			await saveStoredData({ sites: myNewTabWE.sites });
+		});
+	},
+
+	//渲染导航网址（支持网格/列表视图、首字图标、快捷编辑与拖拽排序）
 	renderSites: () => {
+		myNewTabWE.updateLayoutButton();
 		const container = $id('nav-content');
 		container.textContent = '';
-		const groupsWrap = document.createElement('div');
-		groupsWrap.className = 'nav-groups layout-list';
-		for (const group of myNewTabWE.sites) {
-			const row = document.createElement('div');
-			row.className = 'nav-list-row';
-			if (group.name?.toLowerCase() === 'yooo') {
-				row.hidden = true;
-				row.setAttribute('name', 'yooo');
+
+		const hasVisibleGroup = myNewTabWE.sites.some(g => g.name?.toLowerCase() !== 'yooo');
+		if (!myNewTabWE.sites.length || !hasVisibleGroup) {
+			const empty = document.createElement('div');
+			empty.className = 'nav-empty';
+			const text = document.createElement('span');
+			text.textContent = '还没有添加常用网址';
+			const addBtn = document.createElement('button');
+			addBtn.type = 'button';
+			addBtn.className = 'btn-primary';
+			addBtn.textContent = '+ 立即添加';
+			addBtn.addEventListener('click', () => myNewTabWE.openSiteModal(0, -1));
+			empty.appendChild(text);
+			empty.appendChild(addBtn);
+			container.appendChild(empty);
+			if (!myNewTabWE.sites.length) {
+				return;
 			}
-			const th = document.createElement('div');
-			th.className = 'nav-list-th';
-			th.textContent = group.name;
-			const items = document.createElement('div');
-			items.className = 'nav-list-items';
-			for (const site of group.list) {
-				const chip = document.createElement('div');
-				chip.className = 'site-chip';
-				const a = document.createElement('a');
-				a.href = site.url;
-				if (myNewTabWE.config.newTabOpen) {
-					a.target = '_blank';
-				}
-				a.appendChild(createSiteIconElement(site, 'site-icon'));
-				const span = document.createElement('span');
-				span.textContent = site.title;
-				a.appendChild(span);
-				chip.appendChild(a);
-				items.appendChild(chip);
-			}
-			row.appendChild(th);
-			row.appendChild(items);
-			groupsWrap.appendChild(row);
 		}
+
+		const isList = myNewTabWE.config.navLayout === 'list';
+		const groupsWrap = document.createElement('div');
+		groupsWrap.className = `nav-groups ${isList ? 'layout-list' : 'layout-grid'}`;
+
+		myNewTabWE.sites.forEach((group, groupIndex) => {
+			const isYooo = group.name?.toLowerCase() === 'yooo';
+			if (isList) {
+				const row = document.createElement('div');
+				row.className = 'nav-list-row';
+				if (isYooo) {
+					row.hidden = true;
+					row.setAttribute('name', 'yooo');
+				}
+				const th = document.createElement('div');
+				th.className = 'nav-list-th';
+				th.textContent = group.name;
+				const items = document.createElement('div');
+				items.className = 'nav-list-items';
+				group.list.forEach((site, siteIndex) => {
+					const chip = document.createElement('div');
+					chip.className = 'site-chip';
+					chip.appendChild(myNewTabWE.buildSiteAnchor(site));
+					myNewTabWE.attachSiteInteractions(chip, groupIndex, siteIndex);
+					items.appendChild(chip);
+				});
+				const addBtn = document.createElement('button');
+				addBtn.type = 'button';
+				addBtn.className = 'list-add-btn';
+				addBtn.title = `向「${group.name}」添加网址`;
+				addBtn.textContent = '+';
+				addBtn.addEventListener('click', () => myNewTabWE.openSiteModal(groupIndex, -1));
+				items.appendChild(addBtn);
+
+				myNewTabWE.attachGroupInteractions(th, row, groupIndex);
+				row.appendChild(th);
+				row.appendChild(items);
+				groupsWrap.appendChild(row);
+			} else {
+				const block = document.createElement('div');
+				block.className = 'nav-group-block';
+				if (isYooo) {
+					block.hidden = true;
+					block.setAttribute('name', 'yooo');
+				}
+				const header = document.createElement('div');
+				header.className = 'group-header';
+				const nameEl = document.createElement('span');
+				nameEl.className = 'group-header-name';
+				nameEl.textContent = group.name;
+				header.appendChild(nameEl);
+
+				const grid = document.createElement('div');
+				grid.className = 'group-grid';
+				group.list.forEach((site, siteIndex) => {
+					const card = document.createElement('div');
+					card.className = 'site-card';
+					card.appendChild(myNewTabWE.buildSiteAnchor(site, 'site-card-title'));
+
+					const editBtn = document.createElement('button');
+					editBtn.type = 'button';
+					editBtn.className = 'site-card-edit';
+					editBtn.title = '编辑';
+					editBtn.appendChild(myNewTabWE.createSvgIcon('edit'));
+					editBtn.addEventListener('click', e => {
+						e.preventDefault();
+						e.stopPropagation();
+						myNewTabWE.openSiteModal(groupIndex, siteIndex);
+					});
+					card.appendChild(editBtn);
+
+					myNewTabWE.attachSiteInteractions(card, groupIndex, siteIndex);
+					grid.appendChild(card);
+				});
+
+				const addCard = document.createElement('button');
+				addCard.type = 'button';
+				addCard.className = 'site-add-card';
+				addCard.title = `向「${group.name}」添加网址`;
+				addCard.appendChild(myNewTabWE.createSvgIcon('plus'));
+				const addLabel = document.createElement('span');
+				addLabel.textContent = '添加';
+				addCard.appendChild(addLabel);
+				addCard.addEventListener('click', () => myNewTabWE.openSiteModal(groupIndex, -1));
+				grid.appendChild(addCard);
+
+				myNewTabWE.attachGroupInteractions(header, block, groupIndex);
+				block.appendChild(header);
+				block.appendChild(grid);
+				groupsWrap.appendChild(block);
+			}
+		});
 		container.appendChild(groupsWrap);
+	},
+
+	//打开主页内网址编辑弹窗
+	openSiteModal: (groupIndex = 0, siteIndex = -1) => {
+		myNewTabWE.closeContextMenu();
+		const isEdit = siteIndex >= 0 && myNewTabWE.sites[groupIndex]?.list[siteIndex];
+		const site = isEdit ? myNewTabWE.sites[groupIndex].list[siteIndex] : { title: '', url: '', icon: '' };
+		myNewTabWE.modalTarget = { groupIndex: isEdit ? groupIndex : -1, siteIndex: isEdit ? siteIndex : -1 };
+		myNewTabWE.modalToken++;
+
+		$id('site-modal-title').textContent = isEdit ? '编辑网址' : '添加网址';
+		const select = $id('site-group-select');
+		select.textContent = '';
+		myNewTabWE.sites.forEach((group, idx) => {
+			const opt = document.createElement('option');
+			opt.value = String(idx);
+			opt.textContent = group.name;
+			select.appendChild(opt);
+		});
+		const newOpt = document.createElement('option');
+		newOpt.value = '__new__';
+		newOpt.textContent = '+ 新建分组...';
+		select.appendChild(newOpt);
+
+		if (myNewTabWE.sites.length > 0 && groupIndex >= 0 && groupIndex < myNewTabWE.sites.length) {
+			select.value = String(groupIndex);
+			$id('site-group-new-wrap').hidden = true;
+			$id('site-group-new').required = false;
+		} else {
+			select.value = '__new__';
+			$id('site-group-new-wrap').hidden = false;
+			$id('site-group-new').required = true;
+		}
+		$id('site-group-new').value = '';
+		$id('site-edit-title').value = site.title;
+		$id('site-edit-url').value = site.url;
+		$id('site-edit-icon').value = site.icon;
+		const getBtn = $id('site-edit-geticon');
+		getBtn.disabled = false;
+		getBtn.textContent = '获取';
+		$id('site-edit-delete').hidden = !isEdit;
+
+		$id('site-modal').hidden = false;
+		if (select.value === '__new__') {
+			$id('site-group-new').focus();
+		} else {
+			$id('site-edit-title').focus();
+		}
+	},
+
+	closeSiteModal: () => {
+		$id('site-modal').hidden = true;
+		myNewTabWE.modalTarget = null;
+		myNewTabWE.modalToken++;
+	},
+
+	openContextMenu: (e, groupIndex, siteIndex) => {
+		myNewTabWE.contextTarget = { groupIndex, siteIndex };
+		const menu = $id('site-context-menu');
+		menu.hidden = false;
+		const x = Math.min(e.clientX, window.innerWidth - menu.offsetWidth - 8);
+		const y = Math.min(e.clientY, window.innerHeight - menu.offsetHeight - 8);
+		menu.style.left = Math.max(8, x) + 'px';
+		menu.style.top = Math.max(8, y) + 'px';
+	},
+
+	closeContextMenu: () => {
+		$id('site-context-menu').hidden = true;
+		myNewTabWE.contextTarget = null;
+	},
+
+	initSiteActions: () => {
+		$id('layout-toggle').addEventListener('click', async () => {
+			myNewTabWE.config.navLayout = myNewTabWE.config.navLayout === 'list' ? 'grid' : 'list';
+			myNewTabWE.renderSites();
+			await saveStoredData({ config: myNewTabWE.config });
+		});
+
+		$id('add-site').addEventListener('click', () => {
+			myNewTabWE.openSiteModal(0, -1);
+		});
+
+		$id('site-group-select').addEventListener('change', e => {
+			const isNew = e.target.value === '__new__';
+			$id('site-group-new-wrap').hidden = !isNew;
+			$id('site-group-new').required = isNew;
+			if (isNew) {
+				$id('site-group-new').focus();
+			}
+		});
+
+		$id('site-edit-url').addEventListener('blur', e => {
+			const val = e.target.value.trim();
+			if (val && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(val)) {
+				e.target.value = 'https://' + val;
+			}
+		});
+
+		$id('site-edit-upload').addEventListener('click', () => {
+			const upload = $id('site-icon-upload');
+			upload.value = '';
+			upload.onchange = () => {
+				if (!upload.files?.length) {
+					return;
+				}
+				const reader = new FileReader();
+				reader.onload = () => {
+					$id('site-edit-icon').value = reader.result;
+				};
+				reader.readAsDataURL(upload.files[0]);
+			};
+			upload.click();
+		});
+
+		$id('site-edit-geticon').addEventListener('click', async () => {
+			const token = myNewTabWE.modalToken;
+			const btn = $id('site-edit-geticon');
+			btn.disabled = true;
+			btn.textContent = '获取中';
+			try {
+				const dataUrl = await fetchSiteIcon($id('site-edit-url').value);
+				if (token === myNewTabWE.modalToken) {
+					$id('site-edit-icon').value = dataUrl;
+				}
+			} catch (e) {
+				if (token === myNewTabWE.modalToken) {
+					notify(e.message || e, '获取图标失败');
+				}
+			} finally {
+				if (token === myNewTabWE.modalToken) {
+					btn.textContent = '获取';
+				}
+				btn.disabled = false;
+			}
+		});
+
+		$id('site-edit-delete').addEventListener('click', async () => {
+			const target = myNewTabWE.modalTarget;
+			if (!target || target.siteIndex < 0) {
+				return;
+			}
+			myNewTabWE.sites[target.groupIndex]?.list.splice(target.siteIndex, 1);
+			myNewTabWE.closeSiteModal();
+			myNewTabWE.renderSites();
+			await saveStoredData({ sites: myNewTabWE.sites });
+		});
+
+		$id('site-edit-form').addEventListener('submit', async e => {
+			e.preventDefault();
+			const target = myNewTabWE.modalTarget;
+			if (!target) {
+				return;
+			}
+			let destGroupIdx;
+			if ($id('site-group-select').value === '__new__') {
+				const groupName = $id('site-group-new').value.trim();
+				if (!groupName) {
+					return;
+				}
+				myNewTabWE.sites.push({ name: groupName, list: [] });
+				destGroupIdx = myNewTabWE.sites.length - 1;
+			} else {
+				destGroupIdx = parseInt($id('site-group-select').value, 10);
+			}
+
+			const newSite = {
+				title: $id('site-edit-title').value.trim(),
+				url: $id('site-edit-url').value.trim(),
+				icon: $id('site-edit-icon').value.trim()
+			};
+			if (target.siteIndex >= 0) {
+				if (target.groupIndex === destGroupIdx) {
+					myNewTabWE.sites[destGroupIdx].list[target.siteIndex] = newSite;
+				} else {
+					myNewTabWE.sites[target.groupIndex].list.splice(target.siteIndex, 1);
+					myNewTabWE.sites[destGroupIdx].list.push(newSite);
+				}
+			} else {
+				myNewTabWE.sites[destGroupIdx].list.push(newSite);
+			}
+
+			myNewTabWE.closeSiteModal();
+			myNewTabWE.renderSites();
+			await saveStoredData({ sites: myNewTabWE.sites });
+		});
+
+		$id('site-edit-cancel').addEventListener('click', myNewTabWE.closeSiteModal);
+		$id('site-edit-close').addEventListener('click', myNewTabWE.closeSiteModal);
+		$id('site-modal').addEventListener('click', e => {
+			if (e.target === $id('site-modal')) {
+				myNewTabWE.closeSiteModal();
+			}
+		});
+
+		$id('ctx-edit').addEventListener('click', () => {
+			const target = myNewTabWE.contextTarget;
+			if (target) {
+				myNewTabWE.openSiteModal(target.groupIndex, target.siteIndex);
+			}
+		});
+		$id('ctx-delete').addEventListener('click', async () => {
+			const target = myNewTabWE.contextTarget;
+			myNewTabWE.closeContextMenu();
+			if (!target) {
+				return;
+			}
+			myNewTabWE.sites[target.groupIndex]?.list.splice(target.siteIndex, 1);
+			myNewTabWE.renderSites();
+			await saveStoredData({ sites: myNewTabWE.sites });
+		});
+		document.addEventListener('click', e => {
+			if (!$id('site-context-menu').contains(e.target)) {
+				myNewTabWE.closeContextMenu();
+			}
+		});
 	},
 
 	//初始化监听器
 	initListener: () => {
 		myNewTabWE.initSearchListener();
+		myNewTabWE.initSiteActions();
 
 		//神秘的代码
 		addEventListener('keydown', e => {
@@ -360,13 +858,19 @@ let myNewTabWE = {
 					active.tagName === 'SELECT' ||
 					active.isContentEditable
 				);
-				if (!isEditing && !document.body.classList.contains('zen-mode')) {
+				if (!isEditing && $id('site-modal').hidden && !document.body.classList.contains('zen-mode')) {
 					e.preventDefault();
 					$id('search-input').focus();
 				}
 			}
-			if (e.key === 'Escape' && document.body.classList.contains('zen-mode')) {
-				myNewTabWE.setZenMode(false);
+			if (e.key === 'Escape') {
+				if (!$id('site-context-menu').hidden) {
+					myNewTabWE.closeContextMenu();
+				} else if (!$id('site-modal').hidden) {
+					myNewTabWE.closeSiteModal();
+				} else if (document.body.classList.contains('zen-mode')) {
+					myNewTabWE.setZenMode(false);
+				}
 			}
 		});
 		addEventListener('keyup', () => {
