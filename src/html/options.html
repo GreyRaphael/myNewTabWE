@@ -10,7 +10,7 @@
 	<body>
 		<input id="upload" type="file" hidden="hidden" />
 		<div id="edit-modal">
-			<div class="group">
+			<div class="group modal-box">
 				<div class="header">编辑</div>
 				<div class="content">
 					<table rules="rows">
@@ -25,58 +25,92 @@
 						<tr>
 							<td>图标</td>
 							<td>
-								<input id="edit-icon" size="50" placeholder="图标地址或Data URL" />
-								<button id="edit-upload">上传图标</button>
-								<button id="edit-geticon">自动获取</button>
+								<div class="inline-row">
+									<input id="edit-icon" size="50" placeholder="图标地址或Data URL（留空显示首字图标）" />
+									<button id="edit-upload" type="button">上传图标</button>
+									<button id="edit-geticon" type="button">自动获取</button>
+								</div>
 							</td>
 						</tr>
 					</table>
 					<div id="confirm">
-						<button id="edit-confirm">确认</button>
-						<button id="edit-cancel">取消</button>
+						<button id="edit-confirm" type="button">确认</button>
+						<button id="edit-cancel" type="button">取消</button>
 					</div>
 				</div>
 			</div>
 		</div>
+
 		<div id="logo">
 			<a href="https://github.com/GreyRaphael/myNewTabWE" target="_blank">
-				<img src="../image/home.svg"> myNewTab WE
+				<img src="../image/home.svg" /> myNewTab WE
 			</a>
 		</div>
+
 		<div class="group">
 			<div class="header">功能</div>
-			<div class="content">
-				<button id="import">导入</button>
-				<button id="export">导出</button>
-				<a href="https://github.com/GreyRaphael/myNewTabWE/releases" target="_blank"><button>更新历史</button></a>
+			<div class="content btn-bar">
+				<button id="import" type="button">导入配置</button>
+				<button id="export" type="button">导出配置</button>
+				<a href="https://github.com/GreyRaphael/myNewTabWE/releases" target="_blank" class="btn-link">更新历史</a>
 			</div>
 		</div>
+
 		<div class="group">
-			<div class="header">选项<button id="config-default">恢复默认</button></div>
+			<div class="header">选项<button id="config-default" type="button">恢复默认</button></div>
 			<div class="content">
 				<table rules="rows" id="config">
+					<tr>
+						<td>主题预设</td>
+						<td>
+							<select id="theme">
+								<option value="auto">跟随系统</option>
+								<option value="dark">深色毛玻璃</option>
+								<option value="light">浅色毛玻璃</option>
+							</select>
+						</td>
+					</tr>
+					<tr>
+						<td>导航布局</td>
+						<td>
+							<select id="nav-layout">
+								<option value="grid">圆角图标网格</option>
+								<option value="list">紧凑列表</option>
+							</select>
+						</td>
+					</tr>
+					<tr>
+						<td>显示实时时钟</td>
+						<td><input id="show-clock" type="checkbox" /></td>
+					</tr>
+					<tr>
+						<td>显示顶部搜索栏</td>
+						<td><input id="show-search" type="checkbox" /></td>
+					</tr>
 					<tr>
 						<td>新标签页打开链接</td>
 						<td><input id="newtab-open" type="checkbox" /></td>
 					</tr>
 					<tr title="每次点击主页的切换按钮，壁纸将在此最大历史天数内循环切换">
 						<td>Bing壁纸最大历史天数</td>
-						<td><select id="bing-max-history">
-							<option value="2">2</option>
-							<option value="3">3</option>
-							<option value="4">4</option>
-							<option value="5">5</option>
-							<option value="6">6</option>
-							<option value="7">7</option>
-							<option value="8">8</option>
-							<option value="9">9</option>
-							<option value="10">10</option>
-							<option value="11">11</option>
-							<option value="12">12</option>
-							<option value="13">13</option>
-							<option value="14">14</option>
-							<option value="15">15</option>
-						</select></td>
+						<td>
+							<select id="bing-max-history">
+								<option value="2">2</option>
+								<option value="3">3</option>
+								<option value="4">4</option>
+								<option value="5">5</option>
+								<option value="6">6</option>
+								<option value="7">7</option>
+								<option value="8">8</option>
+								<option value="9">9</option>
+								<option value="10">10</option>
+								<option value="11">11</option>
+								<option value="12">12</option>
+								<option value="13">13</option>
+								<option value="14">14</option>
+								<option value="15">15</option>
+							</select>
+						</td>
 					</tr>
 					<tr>
 						<td>壁纸尺寸</td>
@@ -102,20 +136,72 @@
 						<td>主页标题</td>
 						<td><input id="title" /></td>
 					</tr>
+					<tr title="利用浏览器自带账号同步设置、网址（不含本地上传大图图标）、倒计时与便签待办">
+						<td>浏览器原生云同步</td>
+						<td>
+							<div class="inline-row">
+								<input id="enable-sync" type="checkbox" />
+								<button id="sync-push" type="button">立即上传云端</button>
+								<button id="sync-pull" type="button">从云端拉取</button>
+								<span id="sync-status"></span>
+							</div>
+						</td>
+					</tr>
 				</table>
 			</div>
 		</div>
+
 		<div class="group">
-			<div class="header">导航网址<button id="new-group">增加分组</button></div>
+			<div class="header">搜索引擎管理<button id="engine-default" type="button">恢复默认</button></div>
+			<div class="content">
+				<form id="engine-add-form" class="inline-add-bar">
+					<input id="engine-name-input" type="text" placeholder="名称（如 DuckDuckGo）" required="required" />
+					<input id="engine-badge-input" type="text" placeholder="徽章（最多3字）" maxlength="3" />
+					<input id="engine-url-input" type="url" placeholder="搜索URL模板，含 %s（如 https://duckduckgo.com/?q=%s）" required="required" class="flex-grow" />
+					<button type="submit">添加引擎</button>
+				</form>
+				<table id="engines-table" class="data-table" rules="rows">
+					<tr>
+						<th>徽章</th>
+						<th>名称</th>
+						<th>搜索地址模板</th>
+						<th>操作</th>
+					</tr>
+				</table>
+			</div>
+		</div>
+
+		<div class="group">
+			<div class="header">倒计时 / 纪念日</div>
+			<div class="content">
+				<form id="countdown-add-form" class="inline-add-bar">
+					<input id="countdown-title-input" type="text" placeholder="事件名称（如 元旦、相识纪念日）" required="required" class="flex-grow" />
+					<input id="countdown-date-input" type="date" required="required" />
+					<label class="checkbox-label"><input id="countdown-repeat-input" type="checkbox" /> 每年循环</label>
+					<button type="submit">添加</button>
+				</form>
+				<table id="countdowns-table" class="data-table" rules="rows">
+					<tr>
+						<th>事件名称</th>
+						<th>目标日期</th>
+						<th>每年循环</th>
+						<th>操作</th>
+					</tr>
+				</table>
+			</div>
+		</div>
+
+		<div class="group">
+			<div class="header">导航网址<button id="new-group" type="button">增加分组</button></div>
 			<div class="content" id="sites">
 				<div class="group" id="template-group" hidden="hidden">
 					<div class="header">
 						<span class="group-name">分组名</span>
-						<button class="group-delete">删除</button>
-						<button class="group-rename">编辑</button>
-						<button class="group-add">增加</button>
-						<button class="group-down">下移</button>
-						<button class="group-up">上移</button>
+						<button class="group-delete" type="button">删除</button>
+						<button class="group-rename" type="button">编辑</button>
+						<button class="group-add" type="button">增加</button>
+						<button class="group-down" type="button">下移</button>
+						<button class="group-up" type="button">上移</button>
 					</div>
 					<div class="content">
 						<table class="group-table" rules="rows">
@@ -127,13 +213,13 @@
 							</tr>
 							<tr class="template-row" hidden="hidden">
 								<td class="row-title">项目主页</td>
-								<td class="row-icon"><img /></td>
+								<td class="row-icon"></td>
 								<td class="row-url">https://github.com/GreyRaphael/myNewTabWE</td>
 								<td>
-									<button class="row-up">上移</button>
-									<button class="row-down">下移</button>
-									<button class="row-edit">编辑</button>
-									<button class="row-delete">删除</button>
+									<button class="row-up" type="button">上移</button>
+									<button class="row-down" type="button">下移</button>
+									<button class="row-edit" type="button">编辑</button>
+									<button class="row-delete" type="button">删除</button>
 								</td>
 							</tr>
 						</table>
@@ -142,6 +228,7 @@
 			</div>
 		</div>
 		<script src="../js/common.js"></script>
+		<script src="../js/sync.js"></script>
 		<script src="../js/options.js"></script>
 	</body>
 </html>
