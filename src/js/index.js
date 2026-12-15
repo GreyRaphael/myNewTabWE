@@ -9,6 +9,8 @@ let myNewTabWE = {
 	bingIndex: 0,   //Bing图片历史天数
 	isCheckingUpdate: false,
 	clockTimer: null,
+	activeResultIndex: -1,
+	matchedSites: [],
 	config: {},
 	sites: [],
 	countdowns: [],
@@ -58,6 +60,207 @@ let myNewTabWE = {
 		$id('lunar-date').textContent = date.date;
 		$id('lunar-festival').textContent = date.festival;
 		$id('lunar-holiday').textContent = date.holiday;
+	},
+
+	//获取当前搜索引擎
+	getCurrentEngine: () => {
+		const engines = myNewTabWE.config.searchEngines || BUILTIN_SEARCH_ENGINES;
+		return engines.find(e => e.id === myNewTabWE.config.searchEngine) || engines[0];
+	},
+
+	//渲染顶部搜索栏与引擎菜单
+	renderSearch: () => {
+		const section = $id('search-section');
+		if (!myNewTabWE.config.showSearch) {
+			section.hidden = true;
+			return;
+		}
+		section.hidden = false;
+		const engine = myNewTabWE.getCurrentEngine();
+		const badge = $id('engine-badge');
+		badge.textContent = engine.badge;
+		badge.style.backgroundColor = engine.color;
+		$id('engine-name').textContent = engine.name;
+
+		const menu = $id('engine-menu');
+		menu.textContent = '';
+		for (const item of (myNewTabWE.config.searchEngines || BUILTIN_SEARCH_ENGINES)) {
+			const btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'engine-option' + (item.id === engine.id ? ' active' : '');
+			const b = document.createElement('span');
+			b.className = 'engine-badge';
+			b.style.backgroundColor = item.color;
+			b.textContent = item.badge;
+			const label = document.createElement('span');
+			label.textContent = item.name;
+			btn.appendChild(b);
+			btn.appendChild(label);
+			btn.addEventListener('click', async () => {
+				myNewTabWE.config.searchEngine = item.id;
+				menu.hidden = true;
+				myNewTabWE.renderSearch();
+				$id('search-input').focus();
+				await saveStoredData({ config: myNewTabWE.config });
+			});
+			menu.appendChild(btn);
+		}
+	},
+
+	//本地导航即时检索
+	renderSearchResults: () => {
+		const query = $id('search-input').value.trim().toLowerCase();
+		const box = $id('search-results');
+		box.textContent = '';
+		myNewTabWE.matchedSites = [];
+		myNewTabWE.activeResultIndex = -1;
+		if (!query) {
+			box.hidden = true;
+			return;
+		}
+		for (const group of myNewTabWE.sites) {
+			if (group.name?.toLowerCase() === 'yooo') {
+				continue;
+			}
+			const groupMatch = group.name?.toLowerCase().includes(query);
+			for (const site of group.list) {
+				if (
+					groupMatch ||
+					site.title?.toLowerCase().includes(query) ||
+					site.url?.toLowerCase().includes(query)
+				) {
+					myNewTabWE.matchedSites.push({ groupName: group.name, site });
+					if (myNewTabWE.matchedSites.length >= 8) {
+						break;
+					}
+				}
+			}
+			if (myNewTabWE.matchedSites.length >= 8) {
+				break;
+			}
+		}
+		if (!myNewTabWE.matchedSites.length) {
+			box.hidden = true;
+			return;
+		}
+		box.hidden = false;
+		myNewTabWE.matchedSites.forEach(({ groupName, site }) => {
+			const a = document.createElement('a');
+			a.className = 'search-result-item';
+			a.href = site.url;
+			if (myNewTabWE.config.newTabOpen) {
+				a.target = '_blank';
+			}
+			a.appendChild(createSiteIconElement(site, 'search-result-icon'));
+			const titleEl = document.createElement('span');
+			titleEl.className = 'search-result-title';
+			titleEl.textContent = site.title || site.url;
+			a.appendChild(titleEl);
+			if (groupName) {
+				const groupEl = document.createElement('span');
+				groupEl.className = 'search-result-group';
+				groupEl.textContent = groupName;
+				a.appendChild(groupEl);
+			}
+			const urlEl = document.createElement('span');
+			urlEl.className = 'search-result-url';
+			try {
+				urlEl.textContent = new URL(site.url).hostname;
+			} catch {
+				urlEl.textContent = site.url;
+			}
+			a.appendChild(urlEl);
+			box.appendChild(a);
+		});
+	},
+
+	//高亮本地搜索结果
+	updateActiveSearchResult: () => {
+		const items = $id('search-results').querySelectorAll('.search-result-item');
+		items.forEach((el, idx) => {
+			const active = idx === myNewTabWE.activeResultIndex;
+			el.classList.toggle('active', active);
+			if (active) {
+				el.scrollIntoView({ block: 'nearest' });
+			}
+		});
+	},
+
+	//初始化搜索监听器
+	initSearchListener: () => {
+		const input = $id('search-input');
+		const menu = $id('engine-menu');
+		const resultsBox = $id('search-results');
+
+		$id('engine-btn').addEventListener('click', e => {
+			e.stopPropagation();
+			resultsBox.hidden = true;
+			menu.hidden = !menu.hidden;
+		});
+
+		input.addEventListener('input', () => {
+			menu.hidden = true;
+			myNewTabWE.renderSearchResults();
+		});
+
+		input.addEventListener('keydown', async e => {
+			if (e.key === 'Tab') {
+				e.preventDefault();
+				const engines = myNewTabWE.config.searchEngines || BUILTIN_SEARCH_ENGINES;
+				const idx = engines.findIndex(item => item.id === myNewTabWE.getCurrentEngine().id);
+				const next = engines[(idx + 1) % engines.length];
+				myNewTabWE.config.searchEngine = next.id;
+				myNewTabWE.renderSearch();
+				await saveStoredData({ config: myNewTabWE.config });
+			} else if (e.key === 'ArrowDown' && myNewTabWE.matchedSites.length) {
+				e.preventDefault();
+				myNewTabWE.activeResultIndex = myNewTabWE.activeResultIndex >= myNewTabWE.matchedSites.length - 1
+					? -1
+					: myNewTabWE.activeResultIndex + 1;
+				myNewTabWE.updateActiveSearchResult();
+			} else if (e.key === 'ArrowUp' && myNewTabWE.matchedSites.length) {
+				e.preventDefault();
+				myNewTabWE.activeResultIndex = myNewTabWE.activeResultIndex <= -1
+					? myNewTabWE.matchedSites.length - 1
+					: myNewTabWE.activeResultIndex - 1;
+				myNewTabWE.updateActiveSearchResult();
+			} else if (e.key === 'Escape') {
+				if (input.value || !resultsBox.hidden || !menu.hidden) {
+					e.stopPropagation();
+					input.value = '';
+					resultsBox.hidden = true;
+					menu.hidden = true;
+					myNewTabWE.matchedSites = [];
+					myNewTabWE.activeResultIndex = -1;
+				}
+			}
+		});
+
+		$id('search-form').addEventListener('submit', e => {
+			e.preventDefault();
+			if (myNewTabWE.activeResultIndex >= 0 && myNewTabWE.matchedSites[myNewTabWE.activeResultIndex]) {
+				const target = myNewTabWE.matchedSites[myNewTabWE.activeResultIndex].site.url;
+				if (myNewTabWE.config.newTabOpen) {
+					window.open(target, '_blank');
+				} else {
+					location.href = target;
+				}
+				return;
+			}
+			const query = input.value.trim();
+			if (!query) {
+				return;
+			}
+			const engine = myNewTabWE.getCurrentEngine();
+			location.href = engine.url.replace('%s', encodeURIComponent(query));
+		});
+
+		document.addEventListener('click', e => {
+			if (!$id('search-section').contains(e.target)) {
+				menu.hidden = true;
+				resultsBox.hidden = true;
+			}
+		});
 	},
 
 	//渲染主题按钮提示
@@ -140,11 +343,26 @@ let myNewTabWE = {
 
 	//初始化监听器
 	initListener: () => {
+		myNewTabWE.initSearchListener();
+
 		//神秘的代码
 		addEventListener('keydown', e => {
 			if ((e.key.toLowerCase() == 'q') && e.ctrlKey) {
 				for (let yooo of document.getElementsByName('yooo')) {
 					yooo.hidden = false;
+				}
+			}
+			if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && myNewTabWE.config.showSearch) {
+				const active = document.activeElement;
+				const isEditing = active && (
+					active.tagName === 'INPUT' ||
+					active.tagName === 'TEXTAREA' ||
+					active.tagName === 'SELECT' ||
+					active.isContentEditable
+				);
+				if (!isEditing && !document.body.classList.contains('zen-mode')) {
+					e.preventDefault();
+					$id('search-input').focus();
 				}
 			}
 			if (e.key === 'Escape' && document.body.classList.contains('zen-mode')) {
@@ -246,7 +464,11 @@ let myNewTabWE = {
 		applyTheme(myNewTabWE.config.theme);
 		myNewTabWE.updateThemeButton();
 		myNewTabWE.initClock();
+		myNewTabWE.renderSearch();
 		myNewTabWE.renderSites();
+		if ($id('search-input').value.trim()) {
+			myNewTabWE.renderSearchResults();
+		}
 	},
 
 	init: () => {
