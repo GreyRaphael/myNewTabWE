@@ -17,13 +17,11 @@ const DEFAULT_CONFIG = {
 		title: '我的主页',   //网页标题
 		useBigImage: 2,   //bing图片的尺寸，0为默认的1366x768，1为1920x1080，2为UHD
 		userImage: false,   //使用自定义壁纸
-		userImageSrc: '',   //自定义壁纸的URL
-		weatherSrc: 'https://i.tianqi.com/index.php?c=code&id=8&num=3'   //天气代码的URL
+		userImageSrc: ''   //自定义壁纸的URL
 	},
 	sites: [],
 	css: {
-		index: '',
-		weather: ''
+		index: ''
 	}
 };
 
@@ -32,8 +30,7 @@ let myNewTabWE = {
 	config: {},
 	sites: [],
 	css: {
-		index: '',
-		weather: ''
+		index: ''
 	},
 	
 	//显示桌面通知
@@ -124,19 +121,13 @@ let myNewTabWE = {
 			myNewTabWE.getBingImage();
 		});
 		
-		//自动判断并切换天气、日期和壁纸
+		//自动判断并切换日期和壁纸
 		let lastCheckTime = new Date();
 		setInterval(async () => {
 			let now = new Date();
 			if (now.getDate() != lastCheckTime.getDate()) {   //第二天
-				myNewTabWE.initDate();
-			}
-			if (now.getDate() != lastCheckTime.getDate() || (now.getTime() - lastCheckTime.getTime()) >= 3600000) {   //第二天或间隔一小时
 				lastCheckTime = now;
-				if (myNewTabWE.config.weatherSrc) {
-					await myNewTabWE.delay(9876);   //延迟获取避免刚唤醒后没有网络
-					$id('weather').src = myNewTabWE.config.weatherSrc;
-				}
+				myNewTabWE.initDate();
 			}
 			if (!myNewTabWE.config.userImage && myNewTabWE.config.autoChange && myNewTabWE.isNewDate()) {
 				await myNewTabWE.delay(9876);   //延迟获取避免刚唤醒后没有网络
@@ -168,47 +159,6 @@ let myNewTabWE = {
 			}
 		}
 	},
-	//初始化天气
-	initWeather: () => {
-		return new Promise((resolve, reject) => {
-			$id('weather').onload = async () => {
-				for (let tab of await browser.tabs.query({url: browser.runtime.getURL('html/index.html')})) {
-					for (let frame of await browser.webNavigation.getAllFrames({tabId: tab.id})) {
-						if (frame.frameId) {
-							//天气页面插入css
-							if (myNewTabWE.css.weather) {
-								await browser.tabs.insertCSS(tab.id, {
-									code: myNewTabWE.css.weather,
-									cssOrigin: 'user',
-									frameId: frame.frameId,
-									runAt: 'document_start'
-								});
-							} else {
-								await browser.tabs.insertCSS(tab.id, {
-									cssOrigin: 'user',
-									file: browser.runtime.getURL('css/weather.css'),
-									frameId: frame.frameId,
-									runAt: 'document_start'
-								});
-							}
-							//自动适应页面大小
-							let size = (await browser.tabs.executeScript(tab.id, {
-								code: '[document.body.scrollHeight, document.body.scrollWidth]',
-								frameId: frame.frameId,
-								runAt: 'document_end'
-							}))[0];
-							$id('weather').style.height = size[0] + 'px';
-							$id('weather').style.width = size[1] + 'px';
-						}
-					}
-				}
-			};
-			$id('weather').src = myNewTabWE.config.weatherSrc;
-			resolve();
-		});
-		
-	},
-	
 	init: () => {
 		document.title = myNewTabWE.config.title;
 		myNewTabWE.initCss();
@@ -216,12 +166,6 @@ let myNewTabWE = {
 		myNewTabWE.initSite();
 		myNewTabWE.initListener();
 		myNewTabWE.initImage();
-		
-		if (myNewTabWE.config.weatherSrc) {
-			myNewTabWE.initWeather().then(null, e => {
-				console.log('天气栏css加载失败：' + e);
-			});
-		}
 	},
 	
 	getBingImage: async () => {

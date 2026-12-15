@@ -13,12 +13,10 @@ const LAST_MODIFY_CSS_VERSION = '1.11.1';
 let myNewTabWE = {
 	css: {
 		version: 0,
-		index: '',
-		weather: ''
+		index: ''
 	},
 	defaultCss: {   //默认css
-		index: '',
-		weather: ''
+		index: ''
 	},
 	
 	notify: (message, title) => {
@@ -36,8 +34,7 @@ let myNewTabWE = {
 			browser.storage.local.get({
 				css: {
 					version: 0,
-					index: '',
-					weather: ''
+					index: ''
 				}
 			}).then(storage => {
 				myNewTabWE.css = storage.css;
@@ -57,14 +54,6 @@ let myNewTabWE = {
 		}
 		let response = await fetch('../css/index.css');   //读取默认css
 		myNewTabWE.defaultCss.index = (await response.text()).split(/\*{50}\/\n/)[1];   //去除文件头备注
-		response = await fetch('../css/weather.css');
-		myNewTabWE.defaultCss.weather = (await response.text()).split(/\*{50}\/\n/)[1];
-		if (myNewTabWE.css.weather) {
-			$id('weather-css').value = myNewTabWE.css.weather;
-			myNewTabWE.adjustRows($id('weather-css'));
-		} else {
-			$id('weather-css').value = '';   //刷新后不自动填写
-		}
 		if (myNewTabWE.css.index) {
 			$id('index-css').value = myNewTabWE.css.index;
 			myNewTabWE.adjustRows($id('index-css'));
@@ -73,12 +62,6 @@ let myNewTabWE = {
 		}
 	},
 	initEvent: () => {
-		$id('weather-save').addEventListener('click', () => {
-			myNewTabWE.css.weather = $id('weather-css').value;
-			browser.storage.local.set({css: myNewTabWE.css}).then(null, e => {
-				myNewTabWE.notify(e, '设置定制css内容失败');
-			});
-		});
 		$id('index-save').addEventListener('click', () => {
 			myNewTabWE.css.version = $id('index-css').value == '' ? 0 : LAST_MODIFY_CSS_VERSION;
 			myNewTabWE.css.index = $id('index-css').value;
@@ -86,35 +69,17 @@ let myNewTabWE = {
 				myNewTabWE.notify(e, '设置定制css内容失败');
 			});
 		});
-		$id('weather-default').addEventListener('click', () => {
-			if (!$id('weather-css').value || confirm('是否加载默认css？')) {
-				$id('weather-css').value = myNewTabWE.defaultCss.weather;
-				myNewTabWE.adjustRows($id('weather-css'));
-			}
-		});
 		$id('index-default').addEventListener('click', () => {
 			if (!$id('index-css').value || confirm('是否加载默认css？')) {
 				$id('index-css').value = myNewTabWE.defaultCss.index;
 				myNewTabWE.adjustRows($id('index-css'));
 			}
 		});
-		$id('weather-css').addEventListener('input', e => {
-			myNewTabWE.adjustRows(e.target);
-		});
 		$id('index-css').addEventListener('input', e => {
 			myNewTabWE.adjustRows(e.target);
 		});
 		
 		//文本框输入Tab
-		$id('weather-css').addEventListener('keydown', e => {
-			if (e.key == 'Tab') {
-				e.preventDefault();
-				let start = e.target.selectionStart;
-				e.target.value = e.target.value.substring(0, start) + '\t' +
-					e.target.value.substring(e.target.selectionEnd);
-				e.target.setSelectionRange(start + 1, start + 1);
-			}
-		});
 		$id('index-css').addEventListener('keydown', e => {
 			if (e.key == 'Tab') {
 				e.preventDefault();

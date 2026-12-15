@@ -17,8 +17,7 @@ const DEFAULT_CONFIG = {
 		title: '我的主页',   //网页标题
 		useBigImage: 2,   //bing图片的尺寸，0为1366x768，1为1920x1080，2为UHD
 		userImage: false,   //使用自定义壁纸
-		userImageSrc: '',   //自定义壁纸的URL
-		weatherSrc: 'https://i.tianqi.com/index.php?c=code&id=8&num=3'   //天气代码的URL
+		userImageSrc: ''   //自定义壁纸的URL
 	},
 	sites: []
 };
@@ -99,8 +98,7 @@ let myNewTabWE = {
 			let storage = {
 				css: {
 					version: 0,
-					index: '',
-					weather: ''
+					index: ''
 				}
 			};
 			try {   //获取定制css内容
@@ -140,7 +138,6 @@ let myNewTabWE = {
 		$id('user-image').checked = myNewTabWE.config.userImage;
 		$id('user-image-src').value = myNewTabWE.config.userImageSrc;
 		$id('title').value = myNewTabWE.config.title;
-		$id('weather-src').value = myNewTabWE.config.weatherSrc;
 	},
 	//初始化导航网址
 	initSites: ()=> {
@@ -295,10 +292,6 @@ let myNewTabWE = {
 		});
 		$id('title').addEventListener('change', e => {
 			myNewTabWE.config.title = e.target.value;
-			myNewTabWE.setStorage(true);
-		});
-		$id('weather-src').addEventListener('change', e => {
-			myNewTabWE.config.weatherSrc = e.target.value;
 			myNewTabWE.setStorage(true);
 		});
 	},
