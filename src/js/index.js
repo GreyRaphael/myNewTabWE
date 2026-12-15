@@ -8,8 +8,11 @@
 let myNewTabWE = {
 	bingIndex: 0,   //Bing图片历史天数
 	isCheckingUpdate: false,
+	clockTimer: null,
 	config: {},
 	sites: [],
+	countdowns: [],
+	notes: { text: '', todos: [] },
 	
 	//获取参数
 	getStorage: async () => {
@@ -17,12 +20,34 @@ let myNewTabWE = {
 			const storage = await getStoredData();
 			myNewTabWE.config = storage.config;
 			myNewTabWE.sites = storage.sites;
+			myNewTabWE.countdowns = storage.countdowns;
+			myNewTabWE.notes = storage.notes;
 		} catch (e) {
 			notify(e, '获取myNewTabWE配置失败');
 			throw e;
 		}
 	},
-	
+
+	//初始化时钟
+	initClock: () => {
+		const clockEl = $id('clock');
+		const updateClock = () => {
+			if (!myNewTabWE.config.showClock) {
+				clockEl.hidden = true;
+				return;
+			}
+			clockEl.hidden = false;
+			const now = new Date();
+			const hh = String(now.getHours()).padStart(2, '0');
+			const mm = String(now.getMinutes()).padStart(2, '0');
+			clockEl.textContent = `${hh}:${mm}`;
+		};
+		updateClock();
+		if (!myNewTabWE.clockTimer) {
+			myNewTabWE.clockTimer = setInterval(updateClock, 1000);
+		}
+	},
+
 	//初始化日期
 	initDate: () => {
 		let date = Solar.getSolar(new Date());
@@ -34,33 +59,101 @@ let myNewTabWE = {
 		$id('lunar-festival').textContent = date.festival;
 		$id('lunar-holiday').textContent = date.holiday;
 	},
-	//初始化导航网址
-	initSite: () => {
-		let table = $id('navtable');
-		for (let list of myNewTabWE.sites) {
-			if (list.name?.toLowerCase() == 'yooo') {   //神秘的代码
-				let yooo = myNewTabWE.buildTr(list);
-				yooo.setAttribute('hidden', 'hidden');
-				yooo.setAttribute('name', 'yooo');
-				table.appendChild(yooo);
-			} else {
-				table.appendChild(myNewTabWE.buildTr(list));
-			}
+
+	//渲染主题按钮提示
+	updateThemeButton: () => {
+		const labels = {
+			auto: '主题：跟随系统（点击切换）',
+			dark: '主题：深色毛玻璃（点击切换）',
+			light: '主题：浅色毛玻璃（点击切换）'
+		};
+		$id('theme-toggle').title = labels[myNewTabWE.config.theme] || labels.auto;
+	},
+
+	//切换纯净赏图模式
+	setZenMode: enabled => {
+		document.body.classList.toggle('zen-mode', enabled);
+	},
+
+	//渲染壁纸版权角标
+	renderWallpaperInfo: () => {
+		const infoEl = $id('wallpaper-info');
+		const copyright = localStorage.getItem('imageCopyright') || '';
+		const copyrightLink = localStorage.getItem('imageCopyrightLink') || '';
+		infoEl.textContent = '';
+		if (!copyright) {
+			infoEl.hidden = true;
+			return;
+		}
+		infoEl.hidden = false;
+		if (/^https?:\/\//i.test(copyrightLink)) {
+			const a = document.createElement('a');
+			a.href = copyrightLink;
+			a.target = '_blank';
+			a.rel = 'noopener noreferrer';
+			a.textContent = copyright;
+			infoEl.appendChild(a);
+		} else {
+			infoEl.textContent = copyright;
 		}
 	},
+
+	//渲染导航网址（基础版，批次4升级为网格/列表与内联编辑拖拽）
+	renderSites: () => {
+		const container = $id('nav-content');
+		container.textContent = '';
+		const groupsWrap = document.createElement('div');
+		groupsWrap.className = 'nav-groups layout-list';
+		for (const group of myNewTabWE.sites) {
+			const row = document.createElement('div');
+			row.className = 'nav-list-row';
+			if (group.name?.toLowerCase() === 'yooo') {
+				row.hidden = true;
+				row.setAttribute('name', 'yooo');
+			}
+			const th = document.createElement('div');
+			th.className = 'nav-list-th';
+			th.textContent = group.name;
+			const items = document.createElement('div');
+			items.className = 'nav-list-items';
+			for (const site of group.list) {
+				const chip = document.createElement('div');
+				chip.className = 'site-chip';
+				const a = document.createElement('a');
+				a.href = site.url;
+				if (myNewTabWE.config.newTabOpen) {
+					a.target = '_blank';
+				}
+				a.appendChild(createSiteIconElement(site, 'site-icon'));
+				const span = document.createElement('span');
+				span.textContent = site.title;
+				a.appendChild(span);
+				chip.appendChild(a);
+				items.appendChild(chip);
+			}
+			row.appendChild(th);
+			row.appendChild(items);
+			groupsWrap.appendChild(row);
+		}
+		container.appendChild(groupsWrap);
+	},
+
 	//初始化监听器
 	initListener: () => {
 		//神秘的代码
 		addEventListener('keydown', e => {
 			if ((e.key.toLowerCase() == 'q') && e.ctrlKey) {
 				for (let yooo of document.getElementsByName('yooo')) {
-					yooo.removeAttribute('hidden');
+					yooo.hidden = false;
 				}
+			}
+			if (e.key === 'Escape' && document.body.classList.contains('zen-mode')) {
+				myNewTabWE.setZenMode(false);
 			}
 		});
 		addEventListener('keyup', () => {
 			for (let yooo of document.getElementsByName('yooo')) {
-				yooo.setAttribute('hidden', 'hidden');
+				yooo.hidden = true;
 			}
 		});
 		
@@ -81,6 +174,27 @@ let myNewTabWE = {
 				myNewTabWE.bingIndex++;
 			}
 			myNewTabWE.getBingImage();
+		});
+
+		$id('zen-toggle').addEventListener('click', () => {
+			myNewTabWE.setZenMode(!document.body.classList.contains('zen-mode'));
+		});
+		$id('zen-exit-hint').addEventListener('click', () => {
+			myNewTabWE.setZenMode(false);
+		});
+		document.addEventListener('dblclick', e => {
+			if (e.target === document.body || e.target === $id('workspace') || e.target === $id('hero')) {
+				myNewTabWE.setZenMode(!document.body.classList.contains('zen-mode'));
+			}
+		});
+
+		$id('theme-toggle').addEventListener('click', async () => {
+			const order = ['auto', 'dark', 'light'];
+			const next = order[(order.indexOf(myNewTabWE.config.theme) + 1) % order.length];
+			myNewTabWE.config.theme = next;
+			applyTheme(next);
+			myNewTabWE.updateThemeButton();
+			await saveStoredData({ config: myNewTabWE.config });
 		});
 		
 		//自动判断并切换日期和壁纸
@@ -112,11 +226,13 @@ let myNewTabWE = {
 			}
 		});
 	},
+
 	//初始化背景图片
 	initImage: () => {
 		let imageSrc = localStorage.getItem('imageSrc');
 		if (imageSrc) {
 			document.body.style.backgroundImage = `url("${imageSrc}")`;
+			myNewTabWE.renderWallpaperInfo();
 			if (myNewTabWE.config.autoChange && myNewTabWE.isNewDate()) {
 				myNewTabWE.getBingImage();   //过0点重新获取
 			}
@@ -124,12 +240,52 @@ let myNewTabWE = {
 			myNewTabWE.getBingImage();
 		}
 	},
-	init: () => {
+
+	applyStateToUI: () => {
 		document.title = myNewTabWE.config.title;
+		applyTheme(myNewTabWE.config.theme);
+		myNewTabWE.updateThemeButton();
+		myNewTabWE.initClock();
+		myNewTabWE.renderSites();
+	},
+
+	init: () => {
+		myNewTabWE.applyStateToUI();
 		myNewTabWE.initDate();
-		myNewTabWE.initSite();
 		myNewTabWE.initListener();
 		myNewTabWE.initImage();
+
+		if (myNewTabWE.config.enableSync && typeof syncManager !== 'undefined') {
+			syncManager.pullFromSync(false).then(res => {
+				if (res?.pulled) {
+					myNewTabWE.config = res.data.config;
+					myNewTabWE.sites = res.data.sites;
+					myNewTabWE.countdowns = res.data.countdowns;
+					myNewTabWE.notes = res.data.notes;
+					myNewTabWE.applyStateToUI();
+				}
+			}).catch(e => console.warn('启动拉取云同步失败：', e));
+		}
+
+		if (typeof syncManager !== 'undefined') {
+			syncManager.onSyncChanged(data => {
+				myNewTabWE.config = data.config;
+				myNewTabWE.sites = data.sites;
+				myNewTabWE.countdowns = data.countdowns;
+				myNewTabWE.notes = data.notes;
+				myNewTabWE.applyStateToUI();
+			});
+		}
+
+		ext.storage?.onChanged?.addListener(async (changes, areaName) => {
+			if (areaName !== 'local') {
+				return;
+			}
+			if (changes.config || changes.sites || changes.countdowns || changes.notes) {
+				await myNewTabWE.getStorage();
+				myNewTabWE.applyStateToUI();
+			}
+		});
 	},
 	
 	getBingImage: async () => {
@@ -167,8 +323,16 @@ let myNewTabWE = {
 		reader.onload = () => {
 			document.body.style.backgroundImage = `url("${reader.result}")`;
 			
-			//保存图片和获取时间
+			//保存图片、版权信息和获取时间
 			localStorage.setItem('lastCheckTime', Date.now());
+			localStorage.setItem('imageCopyright', data.copyright || '');
+			const rawLink = data.copyrightlink || '';
+			const resolvedLink = /^https?:\/\//i.test(rawLink)
+				? rawLink
+				: rawLink.startsWith('/') ? `https://cn.bing.com${rawLink}` : '';
+			localStorage.setItem('imageCopyrightLink', resolvedLink);
+			myNewTabWE.renderWallpaperInfo();
+
 			let imageName = data.enddate + '-' +
 				data.copyright.replace(/\(.*?\)/g, '').trim()
 				.replace(/(\\|\/|\*|\|)/g, '')   //Win文件名不能包含下列字符
@@ -213,36 +377,6 @@ let myNewTabWE = {
 				setTimeout(() => URL.revokeObjectURL(url), 60000);
 			}
 		});
-	},
-	
-	buildTr: list => {
-		let tr = document.createElement('tr'),
-			th = document.createElement('th'),
-			td, a, img, textNode;
-		
-		//添加分类
-		th.textContent = list.name;
-		tr.appendChild(th);
-		
-		//添加站点
-		for (let site of list.list) {
-			td = document.createElement('td');
-			a = document.createElement('a');
-			img = document.createElement('img');
-			textNode = document.createTextNode(site.title);
-			
-			a.setAttribute('href', site.url);
-			if (myNewTabWE.config.newTabOpen) {
-				a.setAttribute('target', '_blank');
-			}
-			img.src = site.icon ? site.icon : '../image/default.svg';
-			
-			a.appendChild(img);
-			a.appendChild(textNode);
-			td.appendChild(a);
-			tr.appendChild(td);
-		}
-		return tr;
 	},
 	
 	dataURItoBlob: dataURI => {

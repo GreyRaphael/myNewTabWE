@@ -7,37 +7,166 @@
 		<link rel="stylesheet" href="../css/index.css" />
 	</head>
 	<body>
-		<header></header>
-		<div id="date">
-			<span id="solar">
-				<span id="solar-date"></span>
-				<span id="solar-festival" class="festival"></span>
-				<span id="solar-holiday" class="holiday"></span>
-			</span>
-			<br />
-			<span id="lunar">
-				<span id="lunar-date"></span>
-				<span id="lunar-festival" class="festival"></span>
-				<span id="lunar-holiday" class="holiday"></span>
-			</span>
-		</div>
-		<div id="navs">
-			<div id="navtitle">
-				<span>我的导航</span>
-				<a href="../html/options.html" draggable="false" target="_blank" title="扩展选项">
-					<img src="../image/config.svg" />选项
-				</a>
-				<a id="download" href="#" draggable="false" title="下载背景图片">
-					<img src="../image/download.svg" />下载
-				</a>
-				<a id="change" href="#" draggable="false" title="切换背景图片">
-					<img src="../image/change.svg" />切换
-				</a>
+		<input id="site-icon-upload" type="file" accept="image/*" hidden="hidden" />
+
+		<div id="notes-widget">
+			<button id="notes-toggle" type="button" class="glass-pill icon-pill" title="便签与待办">
+				<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+				<span>便签</span>
+				<span id="todo-badge" class="badge-count" hidden="hidden">0</span>
+			</button>
+			<div id="notes-drawer" class="glass-panel" hidden="hidden">
+				<div class="notes-header">
+					<div class="notes-tabs">
+						<button type="button" class="notes-tab active" data-tab="todos">待办</button>
+						<button type="button" class="notes-tab" data-tab="memo">便签</button>
+					</div>
+					<button id="notes-close" type="button" class="icon-btn" title="收起">
+						<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+					</button>
+				</div>
+				<div id="todos-panel" class="notes-body">
+					<form id="todo-form">
+						<input id="todo-input" type="text" placeholder="添加待办，按回车保存..." maxlength="120" autocomplete="off" />
+						<button type="submit" title="添加">+</button>
+					</form>
+					<ul id="todo-list"></ul>
+					<div class="notes-footer">
+						<span id="todo-count">0 项未完成</span>
+						<button id="todo-clear-done" type="button">清除已完成</button>
+					</div>
+				</div>
+				<div id="memo-panel" class="notes-body" hidden="hidden">
+					<textarea id="memo-input" placeholder="记录灵感、备忘或临时片段..."></textarea>
+					<div class="notes-footer">
+						<span id="memo-status">本地自动保存</span>
+					</div>
+				</div>
 			</div>
-			<table id="navtable"></table>
 		</div>
-		<footer></footer>
+
+		<main id="workspace">
+			<section id="hero">
+				<div id="clock"></div>
+				<div id="date">
+					<span id="solar">
+						<span id="solar-date"></span>
+						<span id="solar-festival" class="festival"></span>
+						<span id="solar-holiday" class="holiday"></span>
+					</span>
+					<span class="date-sep">·</span>
+					<span id="lunar">
+						<span id="lunar-date"></span>
+						<span id="lunar-festival" class="festival"></span>
+						<span id="lunar-holiday" class="holiday"></span>
+					</span>
+				</div>
+				<div id="countdowns" hidden="hidden"></div>
+			</section>
+
+			<section id="search-section">
+				<div class="search-wrapper">
+					<form id="search-form" class="glass-panel">
+						<button id="engine-btn" type="button" title="切换搜索引擎 (Tab)">
+							<span id="engine-badge" class="engine-badge">G</span>
+							<span id="engine-name">Google</span>
+							<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+						</button>
+						<input id="search-input" type="search" autocomplete="off" placeholder="搜索网页，或直接筛选导航 (/)" />
+						<button id="search-submit" type="submit" class="icon-btn" title="搜索">
+							<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+						</button>
+					</form>
+					<div id="engine-menu" class="glass-panel dropdown-panel" hidden="hidden"></div>
+					<div id="search-results" class="glass-panel dropdown-panel" hidden="hidden"></div>
+				</div>
+			</section>
+
+			<section id="navs" class="glass-panel">
+				<div id="navtitle">
+					<span class="navtitle-label">我的导航</span>
+					<div class="nav-actions">
+						<button id="layout-toggle" type="button" class="nav-action-btn" title="切换网格/列表视图">
+							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+						</button>
+						<button id="add-site" type="button" class="nav-action-btn" title="添加网址">
+							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+						</button>
+						<button id="change" type="button" class="nav-action-btn" title="切换背景图片">
+							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+						</button>
+						<button id="download" type="button" class="nav-action-btn" title="下载背景图片">
+							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+						</button>
+						<button id="zen-toggle" type="button" class="nav-action-btn" title="纯净赏图模式 (双击空白处也可切换)">
+							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+						</button>
+						<button id="theme-toggle" type="button" class="nav-action-btn" title="切换主题（自动/深色/浅色）">
+							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+						</button>
+						<a href="../html/options.html" draggable="false" target="_blank" class="nav-action-btn" title="扩展选项">
+							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+						</a>
+					</div>
+				</div>
+				<div id="nav-content"></div>
+			</section>
+		</main>
+
+		<div id="site-modal" class="modal-backdrop" hidden="hidden">
+			<div class="modal-card glass-panel">
+				<div class="modal-header">
+					<span id="site-modal-title">编辑网址</span>
+					<button id="site-edit-close" type="button" class="icon-btn" title="关闭">
+						<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+					</button>
+				</div>
+				<form id="site-edit-form" class="modal-body">
+					<label class="form-field">
+						<span>分组</span>
+						<select id="site-group-select"></select>
+					</label>
+					<label id="site-group-new-wrap" class="form-field" hidden="hidden">
+						<span>新分组名称</span>
+						<input id="site-group-new" type="text" placeholder="例如：常用工具" autocomplete="off" />
+					</label>
+					<label class="form-field">
+						<span>标题</span>
+						<input id="site-edit-title" type="text" placeholder="网站名称" required="required" autocomplete="off" />
+					</label>
+					<label class="form-field">
+						<span>网址</span>
+						<input id="site-edit-url" type="url" placeholder="https://example.com" required="required" autocomplete="off" />
+					</label>
+					<div class="form-field">
+						<span>图标（留空将自动显示首字纯色图标）</span>
+						<div class="input-row">
+							<input id="site-edit-icon" type="text" placeholder="图标地址或 Data URL" autocomplete="off" />
+							<button id="site-edit-upload" type="button" class="btn-secondary">上传</button>
+							<button id="site-edit-geticon" type="button" class="btn-secondary">获取</button>
+						</div>
+					</div>
+					<div class="modal-footer">
+						<button id="site-edit-delete" type="button" class="btn-danger" hidden="hidden">删除</button>
+						<div class="modal-footer-right">
+							<button id="site-edit-cancel" type="button" class="btn-secondary">取消</button>
+							<button id="site-edit-confirm" type="submit" class="btn-primary">保存</button>
+						</div>
+					</div>
+				</form>
+			</div>
+		</div>
+
+		<div id="site-context-menu" class="glass-panel context-menu" hidden="hidden">
+			<button id="ctx-edit" type="button">编辑</button>
+			<button id="ctx-delete" type="button" class="danger-text">删除</button>
+		</div>
+
+		<div id="wallpaper-info" class="glass-pill" hidden="hidden"></div>
+		<button id="zen-exit-hint" type="button" class="glass-pill">双击空白或按 Esc 退出赏图模式</button>
+
 		<script src="../js/common.js"></script>
+		<script src="../js/sync.js"></script>
 		<script src="../js/calendar.min.js"></script>
 		<script src="../js/index.js"></script>
 	</body>
