@@ -838,10 +838,205 @@ let myNewTabWE = {
 		});
 	},
 
+	//安全构造本地日期（闰年2月29日非闰年回退2月28日）
+	buildSafeLocalDate: (year, month, day) => {
+		const dt = new Date(year, month - 1, day);
+		if (dt.getMonth() !== month - 1) {
+			return new Date(year, month - 1, day - 1);
+		}
+		return dt;
+	},
+
+	//计算倒计时/纪念日天数差
+	computeCountdownDiff: (item, now = new Date()) => {
+		const parts = String(item.date || '').split('-').map(n => parseInt(n, 10));
+		if (parts.length !== 3 || parts.some(Number.isNaN)) {
+			return null;
+		}
+		const [year, month, day] = parts;
+		const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+		let target;
+		if (item.repeatYearly) {
+			target = myNewTabWE.buildSafeLocalDate(now.getFullYear(), month, day);
+			if (target < today) {
+				target = myNewTabWE.buildSafeLocalDate(now.getFullYear() + 1, month, day);
+			}
+		} else {
+			target = new Date(year, month - 1, day);
+		}
+		const diffDays = Math.round((target - today) / 86400000);
+		if (diffDays === 0) {
+			return { label: '就是今天', isToday: true };
+		}
+		if (diffDays > 0) {
+			return { label: `还有 ${diffDays} 天`, isToday: false };
+		}
+		return { label: `已过 ${Math.abs(diffDays)} 天`, isToday: false };
+	},
+
+	//渲染倒计时与纪念日徽章
+	renderCountdowns: () => {
+		const box = $id('countdowns');
+		box.textContent = '';
+		if (!myNewTabWE.countdowns.length) {
+			box.hidden = true;
+			return;
+		}
+		let rendered = 0;
+		for (const item of myNewTabWE.countdowns) {
+			const info = myNewTabWE.computeCountdownDiff(item);
+			if (!info) {
+				continue;
+			}
+			const pill = document.createElement('span');
+			pill.className = 'glass-pill countdown-pill' + (info.isToday ? ' is-today' : '');
+			const titleEl = document.createElement('span');
+			titleEl.className = 'countdown-title';
+			titleEl.textContent = item.title;
+			const daysEl = document.createElement('span');
+			daysEl.className = 'countdown-days';
+			daysEl.textContent = info.label;
+			pill.appendChild(titleEl);
+			pill.appendChild(daysEl);
+			box.appendChild(pill);
+			rendered++;
+		}
+		box.hidden = rendered === 0;
+	},
+
+	//渲染便签与待办内容
+	renderNotesWidget: () => {
+		const todos = myNewTabWE.notes?.todos || [];
+		const listEl = $id('todo-list');
+		listEl.textContent = '';
+		let remaining = 0;
+		let doneCount = 0;
+		for (const todo of todos) {
+			if (todo.done) {
+				doneCount++;
+			} else {
+				remaining++;
+			}
+			const li = document.createElement('li');
+			li.className = 'todo-item' + (todo.done ? ' done' : '');
+			const cb = document.createElement('input');
+			cb.type = 'checkbox';
+			cb.checked = todo.done;
+			cb.addEventListener('change', async () => {
+				todo.done = cb.checked;
+				myNewTabWE.renderNotesWidget();
+				await saveStoredData({ notes: myNewTabWE.notes });
+			});
+			const text = document.createElement('span');
+			text.className = 'todo-text';
+			text.textContent = todo.text;
+			const del = document.createElement('button');
+			del.type = 'button';
+			del.className = 'todo-del';
+			del.title = '删除';
+			del.textContent = '×';
+			del.addEventListener('click', async e => {
+				e.stopPropagation();
+				myNewTabWE.notes.todos = myNewTabWE.notes.todos.filter(item => item.id !== todo.id);
+				myNewTabWE.renderNotesWidget();
+				await saveStoredData({ notes: myNewTabWE.notes });
+			});
+			li.appendChild(cb);
+			li.appendChild(text);
+			li.appendChild(del);
+			listEl.appendChild(li);
+		}
+		$id('todo-count').textContent = `${remaining} 项未完成`;
+		$id('todo-clear-done').hidden = doneCount === 0;
+		const badge = $id('todo-badge');
+		badge.hidden = remaining === 0;
+		badge.textContent = remaining > 99 ? '99+' : String(remaining);
+
+		const memoInput = $id('memo-input');
+		const memoVal = myNewTabWE.notes?.text || '';
+		if (document.activeElement !== memoInput && memoInput.value !== memoVal) {
+			memoInput.value = memoVal;
+		}
+	},
+
+	//初始化折叠式便签/待办抽屉
+	initNotesWidget: () => {
+		const drawer = $id('notes-drawer');
+		const toggleBtn = $id('notes-toggle');
+		const tabs = drawer.querySelectorAll('.notes-tab');
+		let memoTimer = null;
+
+		toggleBtn.addEventListener('click', e => {
+			e.stopPropagation();
+			drawer.hidden = !drawer.hidden;
+			if (!drawer.hidden) {
+				if (!$id('todos-panel').hidden) {
+					$id('todo-input').focus();
+				} else {
+					$id('memo-input').focus();
+				}
+			}
+		});
+
+		$id('notes-close').addEventListener('click', () => {
+			drawer.hidden = true;
+		});
+
+		tabs.forEach(tab => {
+			tab.addEventListener('click', () => {
+				const targetTab = tab.dataset.tab;
+				tabs.forEach(t => t.classList.toggle('active', t === tab));
+				$id('todos-panel').hidden = targetTab !== 'todos';
+				$id('memo-panel').hidden = targetTab !== 'memo';
+				if (targetTab === 'todos') {
+					$id('todo-input').focus();
+				} else {
+					$id('memo-input').focus();
+				}
+			});
+		});
+
+		$id('todo-form').addEventListener('submit', async e => {
+			e.preventDefault();
+			const input = $id('todo-input');
+			const text = input.value.trim();
+			if (!text) {
+				return;
+			}
+			myNewTabWE.notes.todos.unshift({ id: generateId(), text, done: false });
+			input.value = '';
+			myNewTabWE.renderNotesWidget();
+			await saveStoredData({ notes: myNewTabWE.notes });
+		});
+
+		$id('todo-clear-done').addEventListener('click', async () => {
+			myNewTabWE.notes.todos = myNewTabWE.notes.todos.filter(t => !t.done);
+			myNewTabWE.renderNotesWidget();
+			await saveStoredData({ notes: myNewTabWE.notes });
+		});
+
+		$id('memo-input').addEventListener('input', e => {
+			myNewTabWE.notes.text = e.target.value;
+			$id('memo-status').textContent = '保存中...';
+			clearTimeout(memoTimer);
+			memoTimer = setTimeout(async () => {
+				await saveStoredData({ notes: myNewTabWE.notes });
+				$id('memo-status').textContent = '已保存';
+			}, 400);
+		});
+
+		document.addEventListener('click', e => {
+			if (!drawer.hidden && e.target.isConnected && !$id('notes-widget').contains(e.target)) {
+				drawer.hidden = true;
+			}
+		});
+	},
+
 	//初始化监听器
 	initListener: () => {
 		myNewTabWE.initSearchListener();
 		myNewTabWE.initSiteActions();
+		myNewTabWE.initNotesWidget();
 
 		//神秘的代码
 		addEventListener('keydown', e => {
@@ -868,6 +1063,8 @@ let myNewTabWE = {
 					myNewTabWE.closeContextMenu();
 				} else if (!$id('site-modal').hidden) {
 					myNewTabWE.closeSiteModal();
+				} else if (!$id('notes-drawer').hidden) {
+					$id('notes-drawer').hidden = true;
 				} else if (document.body.classList.contains('zen-mode')) {
 					myNewTabWE.setZenMode(false);
 				}
@@ -931,6 +1128,7 @@ let myNewTabWE = {
 				if (now.getDate() != lastCheckTime.getDate()) {   //第二天
 					lastCheckTime = now;
 					myNewTabWE.initDate();
+					myNewTabWE.renderCountdowns();
 				}
 				if (myNewTabWE.config.autoChange && myNewTabWE.isNewDate()) {
 					await myNewTabWE.delay(9876);   //延迟获取避免刚唤醒后没有网络
@@ -968,8 +1166,10 @@ let myNewTabWE = {
 		applyTheme(myNewTabWE.config.theme);
 		myNewTabWE.updateThemeButton();
 		myNewTabWE.initClock();
+		myNewTabWE.renderCountdowns();
 		myNewTabWE.renderSearch();
 		myNewTabWE.renderSites();
+		myNewTabWE.renderNotesWidget();
 		if ($id('search-input').value.trim()) {
 			myNewTabWE.renderSearchResults();
 		}
