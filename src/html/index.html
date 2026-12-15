@@ -9,6 +9,24 @@
 	<body>
 		<input id="site-icon-upload" type="file" accept="image/*" hidden="hidden" />
 
+		<div id="quick-actions" class="glass-pill">
+			<button id="change" type="button" class="nav-action-btn" title="切换背景图片">
+				<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+			</button>
+			<button id="download" type="button" class="nav-action-btn" title="下载背景图片">
+				<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+			</button>
+			<button id="zen-toggle" type="button" class="nav-action-btn" title="纯净赏图模式 (双击空白处也可切换)">
+				<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+			</button>
+			<button id="theme-toggle" type="button" class="nav-action-btn" title="切换主题（自动/深色/浅色）">
+				<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+			</button>
+			<a href="../html/options.html" draggable="false" target="_blank" class="nav-action-btn" title="扩展选项">
+				<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+			</a>
+		</div>
+
 		<div id="notes-widget">
 			<button id="notes-toggle" type="button" class="glass-pill icon-pill" title="便签与待办">
 				<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -46,70 +64,67 @@
 		</div>
 
 		<main id="workspace">
-			<section id="hero">
-				<div id="clock"></div>
-				<div id="date">
-					<span id="solar">
-						<span id="solar-date"></span>
-						<span id="solar-festival" class="festival"></span>
-						<span id="solar-holiday" class="holiday"></span>
-					</span>
-					<span class="date-sep">·</span>
-					<span id="lunar">
-						<span id="lunar-date"></span>
-						<span id="lunar-festival" class="festival"></span>
-						<span id="lunar-holiday" class="holiday"></span>
-					</span>
-				</div>
-				<div id="countdowns" hidden="hidden"></div>
-			</section>
-
-			<section id="search-section">
-				<div class="search-wrapper">
-					<form id="search-form" class="glass-panel">
-						<button id="engine-btn" type="button" title="切换搜索引擎 (Tab)">
-							<span id="engine-badge" class="engine-badge">G</span>
-							<span id="engine-name">Google</span>
-							<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-						</button>
-						<input id="search-input" type="search" autocomplete="off" placeholder="搜索网页，或直接筛选导航 (/)" />
-						<button id="search-submit" type="submit" class="icon-btn" title="搜索">
-							<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-						</button>
-					</form>
-					<div id="engine-menu" class="glass-panel dropdown-panel" hidden="hidden"></div>
-					<div id="search-results" class="glass-panel dropdown-panel" hidden="hidden"></div>
-				</div>
-			</section>
-
-			<section id="navs" class="glass-panel">
-				<div id="navtitle">
-					<span class="navtitle-label">我的导航</span>
-					<div class="nav-actions">
-						<button id="layout-toggle" type="button" class="nav-action-btn" title="切换网格/列表视图">
-							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-						</button>
-						<button id="add-site" type="button" class="nav-action-btn" title="添加网址">
-							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-						</button>
-						<button id="change" type="button" class="nav-action-btn" title="切换背景图片">
-							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-						</button>
-						<button id="download" type="button" class="nav-action-btn" title="下载背景图片">
-							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-						</button>
-						<button id="zen-toggle" type="button" class="nav-action-btn" title="纯净赏图模式 (双击空白处也可切换)">
-							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-						</button>
-						<button id="theme-toggle" type="button" class="nav-action-btn" title="切换主题（自动/深色/浅色）">
-							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-						</button>
-						<a href="../html/options.html" draggable="false" target="_blank" class="nav-action-btn" title="扩展选项">
-							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-						</a>
+			<section id="hero-screen">
+				<div id="hero">
+					<div id="clock"></div>
+					<div id="date">
+						<span id="solar">
+							<span id="solar-date"></span>
+							<span id="solar-festival" class="festival"></span>
+							<span id="solar-holiday" class="holiday"></span>
+						</span>
+						<span class="date-sep">·</span>
+						<span id="lunar">
+							<span id="lunar-date"></span>
+							<span id="lunar-festival" class="festival"></span>
+							<span id="lunar-holiday" class="holiday"></span>
+						</span>
 					</div>
+					<div id="countdowns" hidden="hidden"></div>
 				</div>
-				<div id="nav-content"></div>
+
+				<section id="search-section">
+					<div class="search-wrapper">
+						<form id="search-form" class="glass-panel">
+							<button id="engine-btn" type="button" title="切换搜索引擎 (Tab)">
+								<span id="engine-badge" class="engine-badge">G</span>
+								<span id="engine-name">Google</span>
+								<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+							</button>
+							<input id="search-input" type="search" autocomplete="off" placeholder="搜索网页，或直接筛选导航 (/)" />
+							<button id="search-submit" type="submit" class="icon-btn" title="搜索">
+								<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+							</button>
+						</form>
+						<div id="engine-menu" class="glass-panel dropdown-panel" hidden="hidden"></div>
+						<div id="search-results" class="glass-panel dropdown-panel" hidden="hidden"></div>
+					</div>
+				</section>
+
+				<button id="scroll-to-nav" type="button" class="glass-pill icon-pill" title="下滑查看我的导航">
+					<span>我的导航</span>
+					<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+				</button>
+			</section>
+
+			<section id="nav-screen">
+				<section id="navs" class="glass-panel">
+					<div id="navtitle">
+						<span class="navtitle-label">我的导航</span>
+						<div class="nav-actions">
+							<button id="scroll-to-top" type="button" class="nav-action-btn" title="返回首屏赏图">
+								<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+							</button>
+							<button id="layout-toggle" type="button" class="nav-action-btn" title="切换网格/列表视图">
+								<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+							</button>
+							<button id="add-site" type="button" class="nav-action-btn" title="添加网址">
+								<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+							</button>
+						</div>
+					</div>
+					<div id="nav-content"></div>
+				</section>
 			</section>
 		</main>
 

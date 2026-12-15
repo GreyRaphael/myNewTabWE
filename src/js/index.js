@@ -8,6 +8,8 @@
 let myNewTabWE = {
 	bingIndex: 0,   //Bing图片历史天数
 	isCheckingUpdate: false,
+	isSnapping: false,
+	scrollLockTimer: null,
 	clockTimer: null,
 	activeResultIndex: -1,
 	matchedSites: [],
@@ -1032,11 +1034,70 @@ let myNewTabWE = {
 		});
 	},
 
+	//平滑滚至第二屏导航面板
+	scrollToNav: () => {
+		clearTimeout(myNewTabWE.scrollLockTimer);
+		myNewTabWE.isSnapping = true;
+		$id('engine-menu').hidden = true;
+		$id('search-results').hidden = true;
+		$id('nav-screen').scrollIntoView({ behavior: 'smooth', block: 'start' });
+		myNewTabWE.scrollLockTimer = setTimeout(() => {
+			myNewTabWE.isSnapping = false;
+		}, 550);
+	},
+
+	//平滑返回首屏赏图
+	scrollToHero: () => {
+		clearTimeout(myNewTabWE.scrollLockTimer);
+		myNewTabWE.isSnapping = true;
+		window.scrollTo({ top: 0, behavior: 'smooth' });
+		myNewTabWE.scrollLockTimer = setTimeout(() => {
+			myNewTabWE.isSnapping = false;
+		}, 550);
+	},
+
+	//同步滚动状态样式
+	updateScrollViewState: () => {
+		document.body.classList.toggle('in-nav-view', window.scrollY > window.innerHeight * 0.35);
+	},
+
+	//初始化两屏滚动与滚轮直达
+	initScrollNavigation: () => {
+		const navScreen = $id('nav-screen');
+		$id('scroll-to-nav').addEventListener('click', myNewTabWE.scrollToNav);
+		$id('scroll-to-top').addEventListener('click', myNewTabWE.scrollToHero);
+
+		window.addEventListener('scroll', myNewTabWE.updateScrollViewState, { passive: true });
+		myNewTabWE.updateScrollViewState();
+
+		window.addEventListener('wheel', e => {
+			if (e.ctrlKey || document.body.classList.contains('zen-mode') || !$id('site-modal').hidden) {
+				return;
+			}
+			if (e.target.closest('#notes-drawer, #search-results, #engine-menu, #site-modal')) {
+				return;
+			}
+			if (myNewTabWE.isSnapping) {
+				e.preventDefault();
+				return;
+			}
+			const navTop = navScreen.offsetTop;
+			if (window.scrollY < 40 && e.deltaY > 12) {
+				e.preventDefault();
+				myNewTabWE.scrollToNav();
+			} else if (Math.abs(window.scrollY - navTop) <= 40 && e.deltaY < -12) {
+				e.preventDefault();
+				myNewTabWE.scrollToHero();
+			}
+		}, { passive: false });
+	},
+
 	//初始化监听器
 	initListener: () => {
 		myNewTabWE.initSearchListener();
 		myNewTabWE.initSiteActions();
 		myNewTabWE.initNotesWidget();
+		myNewTabWE.initScrollNavigation();
 
 		//神秘的代码
 		addEventListener('keydown', e => {
@@ -1055,7 +1116,10 @@ let myNewTabWE = {
 				);
 				if (!isEditing && $id('site-modal').hidden && !document.body.classList.contains('zen-mode')) {
 					e.preventDefault();
-					$id('search-input').focus();
+					if (window.scrollY > 40) {
+						myNewTabWE.scrollToHero();
+					}
+					$id('search-input').focus({ preventScroll: true });
 				}
 			}
 			if (e.key === 'Escape') {
@@ -1102,7 +1166,13 @@ let myNewTabWE = {
 			myNewTabWE.setZenMode(false);
 		});
 		document.addEventListener('dblclick', e => {
-			if (e.target === document.body || e.target === $id('workspace') || e.target === $id('hero')) {
+			if (
+				e.target === document.body ||
+				e.target === $id('workspace') ||
+				e.target === $id('hero-screen') ||
+				e.target === $id('nav-screen') ||
+				e.target === $id('hero')
+			) {
 				myNewTabWE.setZenMode(!document.body.classList.contains('zen-mode'));
 			}
 		});
